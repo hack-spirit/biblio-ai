@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Biblio AI — App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,800;0,900;1,400;1,700&family=Lora:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#09080d; --midnight:#0f0e18; --surface:#1c1b2a; --surface2:#14131f;
+  --border:rgba(212,160,60,0.15); --border2:rgba(255,255,255,0.06);
+  --amber:#d4a03c; --gold:#e8c070; --pale-gold:#f5dfa0; --rust:#b84a1a;
+  --cream:#f5ead8; --parchment:#ede0c8;
+  --text:#e2d5be; --text-dim:#8a7f6e; --text-muted:#504840;
+  --sidebar-w:260px; --green:#4e6e52; --red:#7a2020;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--midnight);color:var(--text);font-family:'Lora',Georgia,serif;display:flex;cursor:default}
+
+/* ─── SIDEBAR ─────────────────────────────────────────── */
+.sidebar{
+  width:var(--sidebar-w);flex-shrink:0;
+  background:linear-gradient(180deg,#12111d 0%,#0e0d18 100%);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  height:100vh;position:relative;z-index:100;
+  overflow:hidden;
+}
+.sidebar-user{
+  padding:1.4rem 1.4rem 1rem;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:.9rem;
+  cursor:pointer;transition:background .2s;
+}
+.sidebar-user:hover{background:rgba(212,160,60,.05)}
+.user-ava{
+  width:44px;height:44px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--rust),var(--amber));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Playfair Display',serif;font-weight:800;font-size:1.1rem;color:var(--ink);
+  position:relative;
+}
+.user-ava .online-dot{
+  position:absolute;bottom:1px;right:1px;
+  width:10px;height:10px;border-radius:50%;
+  background:#4caf50;border:2px solid #0e0d18;
+}
+.user-info{flex:1;min-width:0}
+.user-name{font-family:'Playfair Display',serif;font-size:.95rem;font-weight:600;color:var(--parchment);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-handle{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.08em;color:var(--text-muted);margin-top:.15rem}
+.user-plan{
+  font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;
+  background:rgba(212,160,60,.15);border:1px solid rgba(212,160,60,.3);
+  color:var(--amber);padding:.2rem .5rem;border-radius:10px;margin-top:.3rem;display:inline-block;
+}
+.sidebar-bell{
+  width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.04);
+  border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:background .2s;flex-shrink:0;
+}
+.sidebar-bell:hover{background:rgba(212,160,60,.1)}
+
+.nav-section{padding:.8rem 0;flex:1;overflow-y:auto}
+.nav-section::-webkit-scrollbar{width:3px}
+.nav-section::-webkit-scrollbar-thumb{background:var(--border)}
+.nav-label{
+  font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--text-muted);padding:.6rem 1.4rem .4rem;
+}
+.nav-item{
+  display:flex;align-items:center;gap:.85rem;
+  padding:.75rem 1.4rem;cursor:pointer;
+  transition:all .2s;position:relative;
+  font-size:.88rem;color:var(--text-dim);
+  border-radius:0;margin:1px 8px;border-radius:8px;
+}
+.nav-item:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.nav-item.active{
+  background:linear-gradient(135deg,rgba(212,160,60,.18),rgba(212,160,60,.06));
+  color:var(--amber);
+  border:1px solid rgba(212,160,60,.2);
+}
+.nav-item.active::before{
+  content:'';position:absolute;left:-8px;top:50%;transform:translateY(-50%);
+  width:3px;height:60%;background:var(--amber);border-radius:0 2px 2px 0;
+}
+.nav-icon{width:20px;height:20px;flex-shrink:0;opacity:.7}
+.nav-item.active .nav-icon{opacity:1}
+.nav-badge{
+  margin-left:auto;background:var(--amber);color:var(--ink);
+  font-family:'DM Mono',monospace;font-size:.55rem;
+  font-weight:700;padding:.15rem .45rem;border-radius:10px;
+}
+
+.sidebar-bottom{
+  padding:1rem 1.2rem;border-top:1px solid var(--border);
+  display:flex;gap:.6rem;
+}
+.sidebar-bottom-btn{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:.5rem;
+  padding:.6rem;border-radius:6px;cursor:pointer;
+  font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.08em;
+  color:var(--text-dim);background:rgba(255,255,255,.03);
+  border:1px solid var(--border2);transition:all .2s;
+}
+.sidebar-bottom-btn:hover{color:var(--amber);border-color:rgba(212,160,60,.3)}
+.sidebar-bottom-btn.danger:hover{color:#e88;border-color:rgba(184,74,26,.3)}
+
+/* ─── MAIN ────────────────────────────────────────────── */
+.main{flex:1;height:100vh;overflow:hidden;display:flex;flex-direction:column;background:var(--midnight)}
+.topbar{
+  padding:1rem 2rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:1.5rem;flex-shrink:0;
+  background:rgba(15,14,24,.8);backdrop-filter:blur(10px);
+}
+.topbar-brand{
+  font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:800;
+  background:linear-gradient(135deg,var(--pale-gold),var(--amber));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:-.02em;white-space:nowrap;
+}
+.topbar-brand span{font-style:italic;font-weight:400}
+.topbar-sub{
+  font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.1em;
+  color:var(--amber);text-transform:uppercase;
+}
+.search-bar{
+  flex:1;max-width:600px;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--border);border-radius:8px;
+  display:flex;align-items:center;gap:.8rem;
+  padding:.65rem 1.1rem;transition:all .3s;
+}
+.search-bar:focus-within{border-color:var(--amber);background:rgba(212,160,60,.04)}
+.search-bar input{
+  flex:1;background:none;border:none;outline:none;
+  color:var(--text);font-family:'Lora',serif;font-size:.9rem;
+}
+.search-bar input::placeholder{color:var(--text-muted)}
+.search-bar svg{flex-shrink:0;opacity:.4}
+.search-bar kbd{
+  font-family:'DM Mono',monospace;font-size:.6rem;
+  background:rgba(255,255,255,.07);border:1px solid var(--border2);
+  padding:.15rem .4rem;border-radius:3px;color:var(--text-muted);white-space:nowrap;
+}
+.topbar-actions{display:flex;align-items:center;gap:.8rem;margin-left:auto}
+.streak-chip{
+  display:flex;align-items:center;gap:.5rem;
+  background:rgba(212,160,60,.08);border:1px solid rgba(212,160,60,.2);
+  border-radius:20px;padding:.4rem .9rem;
+  font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.05em;
+  color:var(--amber);
+}
+
+/* ─── CONTENT AREA ────────────────────────────────────── */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;position:relative}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.section{display:none;min-height:100%;animation:fadeIn .3s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── HOME SECTION ────────────────────────────────────── */
+.home-pad{padding:2rem}
+.section-head{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:1.2rem;
+}
+.section-head h2{
+  font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;
+  color:var(--parchment);display:flex;align-items:center;gap:.6rem;
+}
+.section-head a{
+  font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--amber);text-decoration:none;opacity:.7;cursor:pointer;transition:opacity .2s;
+}
+.section-head a:hover{opacity:1}
+
+/* TRENDING CAROUSEL */
+.trending-carousel{
+  position:relative;border-radius:12px;overflow:hidden;
+  height:280px;background:linear-gradient(135deg,#1a1528,#0f0e1a);
+  border:1px solid var(--border);margin-bottom:2.5rem;
+}
+.trending-slides{display:flex;height:100%;transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.trending-slide{
+  min-width:100%;display:flex;align-items:center;
+  padding:2rem 3rem;position:relative;overflow:hidden;
+}
+.trending-slide::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,0,0,.7) 0%,transparent 60%);
+}
+.trending-bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(20px) saturate(1.5);opacity:.3}
+.trending-content{position:relative;z-index:1;flex:1}
+.trending-badge{
+  font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--amber);border:1px solid rgba(212,160,60,.4);
+  padding:.3rem .8rem;border-radius:20px;display:inline-block;margin-bottom:.8rem;
+}
+.trending-title{
+  font-family:'Playfair Display',serif;font-size:2rem;font-weight:800;
+  color:var(--parchment);line-height:1.1;margin-bottom:.5rem;
+  letter-spacing:-.02em;
+}
+.trending-author{
+  font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.08em;
+  color:var(--text-dim);margin-bottom:1.2rem;
+}
+.trending-desc{font-size:.85rem;color:var(--text-dim);line-height:1.65;max-width:400px;margin-bottom:1.4rem}
+.trending-actions{display:flex;gap:.8rem}
+.btn-read{
+  font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;
+  background:var(--amber);color:var(--ink);border:none;
+  padding:.6rem 1.4rem;border-radius:4px;cursor:pointer;transition:all .2s;
+}
+.btn-read:hover{background:var(--pale-gold);transform:translateY(-1px)}
+.btn-save{
+  font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;
+  background:transparent;color:var(--text-dim);border:1px solid var(--border2);
+  padding:.6rem 1.4rem;border-radius:4px;cursor:pointer;transition:all .2s;
+}
+.btn-save:hover{border-color:var(--amber);color:var(--amber)}
+.trending-book-img{
+  position:relative;z-index:1;flex-shrink:0;
+  width:140px;height:200px;border-radius:6px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5), -4px 0 15px rgba(0,0,0,.3);
+  overflow:hidden;
+}
+.trending-book-img img{width:100%;height:100%;object-fit:cover}
+.carousel-dots{
+  position:absolute;bottom:1rem;left:50%;transform:translateX(-50%);
+  display:flex;gap:.5rem;
+}
+.carousel-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:rgba(255,255,255,.25);cursor:pointer;transition:all .3s;
+}
+.carousel-dot.active{background:var(--amber);width:20px;border-radius:3px}
+.carousel-prev,.carousel-next{
+  position:absolute;top:50%;transform:translateY(-50%);
+  background:rgba(255,255,255,.08);border:1px solid var(--border2);
+  color:var(--text);width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all .2s;z-index:2;
+  font-size:1rem;
+}
+.carousel-prev{left:1rem}
+.carousel-next{right:1rem}
+.carousel-prev:hover,.carousel-next:hover{background:rgba(212,160,60,.2);border-color:var(--amber);color:var(--amber)}
+
+/* CATEGORY ROW */
+.category-row{margin-bottom:2.5rem}
+.cat-scroll-wrap{
+  position:relative;overflow:hidden;
+}
+.cat-scroll{
+  display:flex;gap:1.2rem;overflow-x:auto;padding:1.5rem .5rem;
+  scroll-behavior:smooth;
+  scrollbar-width:none;
+}
+.cat-scroll::-webkit-scrollbar{display:none}
+.book-card{
+  flex-shrink:0;width:130px;cursor:pointer;
+  transition:transform .3s cubic-bezier(.22,1,.36,1), filter .3s, box-shadow .3s;
+  transform-origin:center bottom;
+}
+.book-card.mag-center{transform:scale(1.18)!important;filter:brightness(1.1)!important;z-index:5!important;}
+.book-card.mag-near{transform:scale(1.06)!important;filter:brightness(1.02)!important;z-index:3!important;}
+.book-card.mag-far{transform:scale(0.85)!important;filter:brightness(0.75)!important;z-index:1!important;}
+.book-cover{
+  width:130px;height:185px;border-radius:6px;overflow:hidden;
+  background:linear-gradient(135deg,#2a1008,#4a2010);
+  box-shadow:0 8px 25px rgba(0,0,0,.4), -3px 0 8px rgba(0,0,0,.2);
+  transition:box-shadow .3s;position:relative;
+}
+.book-card:hover .book-cover{box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.book-cover img{width:100%;height:100%;object-fit:cover}
+.book-cover-gradient{
+  position:absolute;inset:0;
+  background:linear-gradient(to right, rgba(0,0,0,.3) 0%, transparent 30%);
+}
+.book-info{padding:.6rem .2rem}
+.book-title{
+  font-family:'Playfair Display',serif;font-size:.78rem;font-weight:600;
+  color:var(--parchment);line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.book-author{
+  font-family:'DM Mono',monospace;font-size:.58rem;
+  color:var(--text-muted);margin-top:.2rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.book-rating{
+  font-family:'DM Mono',monospace;font-size:.58rem;color:var(--amber);
+  margin-top:.25rem;display:flex;align-items:center;gap:.3rem;
+}
+.scroll-arrow{
+  position:absolute;top:50%;transform:translateY(-50%);
+  background:linear-gradient(135deg,var(--surface),var(--surface2));
+  border:1px solid var(--border);border-radius:50%;
+  width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;z-index:10;transition:all .2s;font-size:.85rem;color:var(--text);
+}
+.scroll-arrow:hover{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.scroll-left{left:0}
+.scroll-right{right:0}
+
+/* ─── MY LIBRARY ─────────────────────────────────────── */
+.library-pad{padding:2rem}
+.filter-row{display:flex;gap:.8rem;margin-bottom:1.8rem;flex-wrap:wrap}
+.filter-btn{
+  font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;
+  padding:.45rem 1rem;border-radius:20px;cursor:pointer;
+  border:1px solid var(--border2);color:var(--text-dim);background:transparent;
+  transition:all .2s;
+}
+.filter-btn.active,.filter-btn:hover{border-color:var(--amber);color:var(--amber);background:rgba(212,160,60,.08)}
+.library-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+  gap:1.5rem;
+}
+.library-book-card{cursor:pointer;position:relative;transition:transform .2s}
+.library-book-card:hover{transform:translateY(-4px)}
+.lib-cover{
+  width:100%;aspect-ratio:2/3;border-radius:6px;overflow:hidden;
+  background:linear-gradient(135deg,#2a1008,#4a2010);
+  box-shadow:0 8px 25px rgba(0,0,0,.4);margin-bottom:.7rem;position:relative;
+}
+.lib-cover img{width:100%;height:100%;object-fit:cover}
+.lib-progress-bar{
+  position:absolute;bottom:0;left:0;right:0;height:3px;
+  background:rgba(0,0,0,.4);
+}
+.lib-progress-fill{height:100%;background:var(--amber);transition:width .4s}
+.lib-badge{
+  position:absolute;top:.5rem;right:.5rem;
+  font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.05em;text-transform:uppercase;
+  background:rgba(9,8,13,.85);border:1px solid var(--border);
+  color:var(--amber);padding:.2rem .5rem;border-radius:3px;backdrop-filter:blur(4px);
+}
+.lib-title{font-family:'Playfair Display',serif;font-size:.82rem;font-weight:600;color:var(--parchment);line-height:1.3}
+.lib-author{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--text-muted);margin-top:.2rem}
+.lib-actions{display:flex;gap:.5rem;margin-top:.5rem}
+.lib-btn{
+  flex:1;font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;
+  padding:.35rem .5rem;border-radius:3px;cursor:pointer;transition:all .2s;border:none;text-align:center;
+}
+.lib-btn.read{background:var(--amber);color:var(--ink)}
+.lib-btn.read:hover{background:var(--pale-gold)}
+.lib-btn.remove{background:rgba(255,255,255,.05);color:var(--text-muted);border:1px solid var(--border2)}
+.lib-btn.remove:hover{border-color:rgba(184,74,26,.4);color:#e88}
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:5rem 2rem;text-align:center;gap:1rem;
+}
+.empty-state .icon{font-size:3rem;opacity:.4}
+.empty-state p{color:var(--text-dim);font-size:.9rem;line-height:1.7;max-width:350px}
+.empty-state button{
+  font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;
+  background:var(--amber);color:var(--ink);border:none;padding:.7rem 1.6rem;
+  border-radius:3px;cursor:pointer;margin-top:.5rem;transition:background .2s;
+}
+.empty-state button:hover{background:var(--pale-gold)}
+
+/* ─── MY READING ─────────────────────────────────────── */
+.reading-pad{padding:2rem}
+.reading-card{
+  display:grid;grid-template-columns:100px 1fr;gap:1.4rem;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:1.4rem;margin-bottom:1rem;cursor:pointer;
+  transition:border-color .3s,background .3s;
+}
+.reading-card:hover{border-color:rgba(212,160,60,.35);background:#1f1e2e}
+.reading-cover{width:100px;height:140px;border-radius:4px;overflow:hidden;background:#2a1008;flex-shrink:0}
+.reading-cover img{width:100%;height:100%;object-fit:cover}
+.reading-meta{display:flex;flex-direction:column;justify-content:space-between}
+.reading-title{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--parchment);margin-bottom:.3rem}
+.reading-author{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--text-muted);margin-bottom:.8rem}
+.reading-progress-label{
+  font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text-muted);margin-bottom:.4rem;display:flex;justify-content:space-between;
+}
+.reading-progress-track{height:4px;background:rgba(212,160,60,.12);border-radius:2px;margin-bottom:.8rem}
+.reading-progress-fill{height:100%;background:linear-gradient(90deg,var(--rust),var(--amber));border-radius:2px}
+.reading-info-row{display:flex;gap:1.5rem;margin-bottom:1rem}
+.reading-info-item{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.08em;color:var(--text-muted)}
+.reading-info-item strong{color:var(--amber);display:block;font-size:.75rem}
+.reading-actions{display:flex;gap:.6rem;margin-top:auto}
+.btn-resume{
+  font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+  background:var(--amber);color:var(--ink);border:none;
+  padding:.55rem 1.2rem;border-radius:3px;cursor:pointer;
+  display:flex;align-items:center;gap:.5rem;transition:background .2s;
+}
+.btn-resume:hover{background:var(--pale-gold)}
+.btn-bookmark{
+  font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+  background:transparent;color:var(--text-dim);border:1px solid var(--border2);
+  padding:.55rem 1rem;border-radius:3px;cursor:pointer;transition:all .2s;
+}
+.btn-bookmark:hover{border-color:var(--amber);color:var(--amber)}
+
+/* ─── READER PAGE ─────────────────────────────────────── */
+#section-reader{position:fixed;inset:0;z-index:500;display:none;background:var(--midnight)}
+#section-reader.active{display:flex;flex-direction:column}
+.reader-topbar{
+  display:flex;align-items:center;gap:1rem;
+  padding:.9rem 1.5rem;border-bottom:1px solid var(--border);
+  background:rgba(15,14,24,.9);backdrop-filter:blur(10px);flex-shrink:0;
+}
+.reader-back{
+  background:none;border:none;color:var(--text-dim);cursor:pointer;
+  display:flex;align-items:center;gap:.5rem;
+  font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;
+  transition:color .2s;
+}
+.reader-back:hover{color:var(--amber)}
+.reader-book-title{font-family:'Playfair Display',serif;font-size:.95rem;font-weight:600;color:var(--parchment)}
+.reader-chapter{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--text-muted)}
+.reader-controls{margin-left:auto;display:flex;align-items:center;gap:.8rem}
+.reader-ctrl-btn{
+  background:rgba(255,255,255,.05);border:1px solid var(--border2);
+  color:var(--text-dim);padding:.45rem .8rem;border-radius:4px;cursor:pointer;
+  font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.08em;
+  transition:all .2s;display:flex;align-items:center;gap:.4rem;
+}
+.reader-ctrl-btn:hover{border-color:var(--amber);color:var(--amber)}
+.font-size-ctrl{display:flex;align-items:center;gap:.5rem;font-family:'DM Mono',monospace;font-size:.65rem;color:var(--text-dim)}
+.font-size-ctrl button{
+  background:none;border:1px solid var(--border2);color:var(--text-dim);
+  width:26px;height:26px;border-radius:3px;cursor:pointer;
+  font-size:.9rem;line-height:1;transition:all .2s;
+}
+.font-size-ctrl button:hover{border-color:var(--amber);color:var(--amber)}
+
+.reader-body{flex:1;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.reader-chapter-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(3rem,8vw,6rem);font-weight:900;
+  color:rgba(212,160,60,.06);text-align:center;
+  padding:1rem 2rem 0;line-height:1;letter-spacing:-.03em;
+  pointer-events:none;flex-shrink:0;
+}
+.reader-pages{
+  flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0;
+  overflow:hidden;position:relative;padding:0 2rem;
+}
+.reader-page{
+  padding:2rem 3rem;overflow-y:auto;
+  font-size:var(--reader-size,1rem);line-height:1.9;color:var(--text);
+  font-family:'Lora',Georgia,serif;font-weight:400;
+}
+.reader-page::-webkit-scrollbar{display:none}
+.reader-page-divider{width:1px;background:var(--border);flex-shrink:0;margin:2rem 0}
+.reader-page p{margin-bottom:1.2em;text-align:justify}
+.reader-page p:first-child::first-letter{
+  font-family:'Playfair Display',serif;font-size:3.5em;font-weight:800;
+  float:left;line-height:.85;margin:.05em .1em 0 0;color:var(--amber);
+}
+
+/* Word click highlight */
+.reader-page .w{cursor:pointer;transition:background .15s;border-radius:2px}
+.reader-page .w:hover{background:rgba(212,160,60,.15)}
+.reader-page .w.selected{background:rgba(212,160,60,.25);color:var(--pale-gold)}
+
+/* Page turn animation */
+.page-turn-overlay{
+  position:absolute;inset:0;pointer-events:none;z-index:50;
+}
+.page-turn-anim{
+  position:absolute;top:0;bottom:0;width:50%;
+  transform-origin:left;
+  animation:pageFold .5s ease-in-out forwards;
+}
+.page-turn-anim.right{right:0;transform-origin:right;animation-name:pageFoldRight}
+@keyframes pageFold{
+  0%{transform:perspective(1200px) rotateY(0deg);opacity:1}
+  50%{transform:perspective(1200px) rotateY(-90deg);opacity:.3}
+  100%{transform:perspective(1200px) rotateY(0deg);opacity:1;display:none}
+}
+@keyframes pageFoldRight{
+  0%{transform:perspective(1200px) rotateY(0deg);opacity:1}
+  50%{transform:perspective(1200px) rotateY(90deg);opacity:.3}
+  100%{transform:perspective(1200px) rotateY(0deg);opacity:1}
+}
+
+.reader-footer{
+  padding:.8rem 2rem;border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+  background:rgba(15,14,24,.6);
+}
+.page-nav-btn{
+  background:rgba(255,255,255,.06);border:1px solid var(--border2);
+  color:var(--text-dim);width:38px;height:38px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:1rem;transition:all .2s;
+}
+.page-nav-btn:hover{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.page-num{font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.12em;color:var(--text-muted)}
+.reader-progress-wrap{flex:1;max-width:300px;margin:0 2rem}
+.reader-progress-track{height:3px;background:rgba(212,160,60,.1);border-radius:2px;position:relative;cursor:pointer}
+.reader-progress-fill{height:100%;background:linear-gradient(90deg,var(--rust),var(--amber));border-radius:2px;transition:width .4s}
+
+/* AI Floating Button */
+.ai-fab{
+  position:fixed;bottom:2rem;right:2rem;z-index:600;
+  background:linear-gradient(135deg,var(--rust),var(--amber));
+  width:50px;height:50px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;box-shadow:0 8px 25px rgba(212,160,60,.35);
+  font-size:1.2rem;transition:transform .2s,box-shadow .2s;
+  border:none;
+}
+.ai-fab:hover{transform:scale(1.1);box-shadow:0 12px 35px rgba(212,160,60,.5)}
+
+/* Word Context Menu */
+.word-ctx-menu{
+  position:fixed;z-index:2000;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:.5rem 0;
+  box-shadow:0 15px 40px rgba(0,0,0,.5);
+  min-width:200px;
+  animation:ctxIn .15s ease;
+}
+@keyframes ctxIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.ctx-header{
+  padding:.5rem 1rem .4rem;
+  font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;
+  color:var(--parchment);border-bottom:1px solid var(--border);margin-bottom:.3rem;
+}
+.ctx-item{
+  display:flex;align-items:center;gap:.7rem;
+  padding:.55rem 1rem;cursor:pointer;
+  font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.08em;
+  color:var(--text-dim);transition:all .15s;
+}
+.ctx-item:hover{background:rgba(212,160,60,.08);color:var(--amber)}
+.ctx-item svg{opacity:.6;flex-shrink:0}
+
+/* AI Result Panel inside reader */
+.reader-ai-panel{
+  position:fixed;bottom:0;right:0;width:360px;z-index:700;
+  background:var(--surface);border-top:1px solid var(--border);
+  border-left:1px solid var(--border);border-radius:12px 0 0 0;
+  max-height:50vh;display:flex;flex-direction:column;
+  box-shadow:-10px -10px 40px rgba(0,0,0,.3);
+  transform:translateY(100%);transition:transform .35s cubic-bezier(.22,1,.36,1);
+}
+.reader-ai-panel.open{transform:translateY(0)}
+.rap-header{
+  padding:1rem 1.2rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.rap-title{font-family:'Playfair Display',serif;font-size:.95rem;font-weight:600;color:var(--parchment)}
+.rap-close{background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:1.2rem;line-height:1}
+.rap-body{padding:1rem 1.2rem;overflow-y:auto;font-size:.85rem;line-height:1.75;color:var(--text)}
+
+/* ─── PDF SECTION ─────────────────────────────────────── */
+.pdf-pad{padding:2rem}
+.pdf-upload-zone{
+  border:2px dashed var(--border);border-radius:10px;
+  padding:3rem 2rem;text-align:center;cursor:pointer;
+  transition:all .3s;margin-bottom:2rem;background:rgba(255,255,255,.02);
+}
+.pdf-upload-zone:hover,.pdf-upload-zone.dragover{border-color:var(--amber);background:rgba(212,160,60,.04)}
+.pdf-upload-zone .icon{font-size:2.5rem;margin-bottom:.8rem;opacity:.5}
+.pdf-upload-zone p{color:var(--text-dim);font-size:.9rem;margin-bottom:.5rem}
+.pdf-upload-zone small{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--text-muted)}
+.pdf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem}
+.pdf-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:6px;
+  padding:1.2rem;transition:all .3s;cursor:pointer;
+}
+.pdf-card:hover{border-color:rgba(212,160,60,.3);background:#1f1e2e}
+.pdf-icon{font-size:2rem;margin-bottom:.8rem}
+.pdf-name{font-family:'Playfair Display',serif;font-size:.9rem;font-weight:600;color:var(--parchment);margin-bottom:.3rem;word-break:break-word}
+.pdf-meta{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--text-muted)}
+.pdf-actions{display:flex;gap:.5rem;margin-top:.8rem}
+.pdf-btn{
+  flex:1;font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;
+  padding:.4rem;border-radius:3px;cursor:pointer;text-align:center;
+  background:rgba(255,255,255,.04);border:1px solid var(--border2);color:var(--text-dim);
+  transition:all .2s;
+}
+.pdf-btn:hover,.pdf-btn.primary{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.pdf-viewer-overlay{
+  position:fixed;inset:0;z-index:800;background:var(--midnight);
+  display:none;flex-direction:column;
+}
+.pdf-viewer-overlay.open{display:flex}
+.pdf-viewer-bar{
+  padding:.8rem 1.5rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:1rem;background:var(--surface);flex-shrink:0;
+}
+.pdf-viewer-bar button{
+  background:none;border:none;color:var(--text-dim);cursor:pointer;
+  font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.08em;
+  transition:color .2s;
+}
+.pdf-viewer-bar button:hover{color:var(--amber)}
+.pdf-iframe{flex:1;border:none;background:#fff}
+
+/* ─── AUDIOBOOKS ─────────────────────────────────────── */
+.audio-pad{padding:2rem}
+.now-playing{
+  background:linear-gradient(135deg,#1a1528,#0f0e1a);
+  border:1px solid var(--border);border-radius:10px;
+  padding:1.5rem;margin-bottom:2rem;display:none;
+}
+.now-playing.visible{display:block}
+.np-header{
+  display:flex;align-items:center;gap:1.2rem;margin-bottom:1.2rem;
+}
+.np-cover{
+  width:60px;height:85px;border-radius:4px;overflow:hidden;
+  background:#2a1008;flex-shrink:0;
+}
+.np-cover img{width:100%;height:100%;object-fit:cover}
+.np-title{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:var(--parchment)}
+.np-author{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--text-muted);margin-top:.2rem}
+.np-chapter{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--amber);margin-top:.3rem}
+.audio-controls{display:flex;flex-direction:column;gap:.8rem}
+.audio-progress-wrap{display:flex;align-items:center;gap.8rem}
+.audio-time{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--text-muted);white-space:nowrap}
+.audio-progress{flex:1;margin:0 .8rem;height:4px;background:rgba(212,160,60,.12);border-radius:2px;cursor:pointer;position:relative}
+.audio-fill{height:100%;background:linear-gradient(90deg,var(--rust),var(--amber));border-radius:2px;width:0%;transition:width .3s}
+.audio-btns{display:flex;align-items:center;justify-content:center;gap:1.2rem}
+.audio-btn{
+  background:none;border:none;color:var(--text-dim);cursor:pointer;
+  font-size:1.2rem;transition:color .2s;padding:.3rem;
+}
+.audio-btn:hover{color:var(--amber)}
+.audio-btn.play-btn{
+  background:var(--amber);color:var(--ink);width:44px;height:44px;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:1rem;transition:all .2s;
+}
+.audio-btn.play-btn:hover{background:var(--pale-gold);transform:scale(1.05)}
+.audio-speed{
+  font-family:'DM Mono',monospace;font-size:.65rem;color:var(--text-muted);
+  background:rgba(255,255,255,.05);border:1px solid var(--border2);
+  padding:.3rem .7rem;border-radius:3px;cursor:pointer;
+}
+.audio-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1.2rem}
+.audio-card{cursor:pointer;position:relative}
+.audio-card:hover .audio-card-cover::after{opacity:1}
+.audio-card-cover{
+  width:100%;aspect-ratio:2/3;border-radius:6px;overflow:hidden;
+  background:linear-gradient(135deg,#1a2035,#0d1520);
+  box-shadow:0 8px 25px rgba(0,0,0,.4);margin-bottom:.7rem;position:relative;
+}
+.audio-card-cover::after{
+  content:'▶';position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.5);color:var(--amber);font-size:1.5rem;
+  opacity:0;transition:opacity .2s;
+}
+.audio-card-cover img{width:100%;height:100%;object-fit:cover}
+.audio-tag{
+  position:absolute;top:.5rem;left:.5rem;
+  font-family:'DM Mono',monospace;font-size:.5rem;letter-spacing:.08em;text-transform:uppercase;
+  background:rgba(212,160,60,.9);color:var(--ink);padding:.2rem .4rem;border-radius:2px;
+}
+
+/* ─── DICTIONARY SECTION ─────────────────────────────── */
+.dict-pad{padding:2rem}
+.dict-search{
+  display:flex;gap:.8rem;margin-bottom:1.8rem;
+}
+.dict-search input{
+  flex:1;background:var(--surface);border:1px solid var(--border);
+  border-radius:6px;padding:.75rem 1.1rem;color:var(--text);
+  font-family:'Lora',serif;font-size:.9rem;outline:none;transition:border-color .3s;
+}
+.dict-search input:focus{border-color:var(--amber)}
+.dict-search button{
+  background:var(--amber);color:var(--ink);border:none;
+  padding:.75rem 1.5rem;border-radius:6px;cursor:pointer;
+  font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;
+  transition:background .2s;
+}
+.dict-search button:hover{background:var(--pale-gold)}
+.dict-result-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:1.5rem;margin-bottom:1.5rem;display:none;
+}
+.dict-result-card.visible{display:block}
+.dict-word{font-family:'Playfair Display',serif;font-size:2rem;font-weight:800;color:var(--parchment)}
+.dict-phonetic{font-family:'DM Mono',monospace;font-size:.75rem;color:var(--amber);margin:.3rem 0}
+.dict-pos{font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.15em;text-transform:uppercase;color:var(--text-muted);margin-bottom:.6rem}
+.dict-def{font-size:.92rem;line-height:1.75;color:var(--text);margin-bottom:.6rem}
+.dict-example{font-size:.85rem;color:var(--text-dim);font-style:italic;border-left:2px solid var(--border);padding-left:.8rem;margin-bottom:.8rem}
+.dict-synonyms{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--text-muted);margin-bottom:1rem}
+.dict-save-btn{
+  font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+  background:transparent;border:1px solid var(--amber);color:var(--amber);
+  padding:.5rem 1.2rem;border-radius:3px;cursor:pointer;transition:all .2s;
+}
+.dict-save-btn:hover{background:var(--amber);color:var(--ink)}
+.saved-words-grid{display:flex;flex-direction:column;gap:.8rem}
+.saved-word-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:6px;
+  padding:1rem 1.2rem;display:flex;gap:1rem;align-items:flex-start;
+  transition:border-color .3s;
+}
+.saved-word-card:hover{border-color:rgba(212,160,60,.25)}
+.sw-word{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--parchment);flex-shrink:0;min-width:120px}
+.sw-def{font-size:.82rem;color:var(--text-dim);line-height:1.6}
+.sw-source{font-family:'DM Mono',monospace;font-size:.58rem;color:var(--text-muted);margin-top:.3rem}
+.sw-del{background:none;border:none;color:var(--text-muted);cursor:pointer;margin-left:auto;font-size:1rem;transition:color .2s;flex-shrink:0}
+.sw-del:hover{color:#e88}
+
+/* ─── SETTINGS MODAL ─────────────────────────────────── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(9,8,13,.88);
+  backdrop-filter:blur(12px);z-index:3000;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .3s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:2.2rem;width:90%;max-width:480px;position:relative;
+  transform:translateY(20px);transition:transform .3s;max-height:85vh;overflow-y:auto;
+}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-close{position:absolute;top:1rem;right:1.2rem;background:none;border:none;color:var(--text-dim);font-size:1.3rem;cursor:pointer}
+.modal h2{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:800;color:var(--parchment);margin-bottom:1.5rem}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:.9rem 0;border-bottom:1px solid var(--border2)}
+.settings-row:last-child{border-bottom:none}
+.settings-label{font-size:.88rem;color:var(--text)}
+.settings-sub{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--text-muted);margin-top:.2rem}
+.toggle{
+  width:44px;height:24px;border-radius:12px;background:rgba(255,255,255,.1);
+  border:1px solid var(--border2);cursor:pointer;position:relative;transition:background .3s;flex-shrink:0;
+}
+.toggle.on{background:var(--amber);border-color:var(--amber)}
+.toggle::after{
+  content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;
+  border-radius:50%;background:rgba(255,255,255,.7);transition:transform .3s;
+}
+.toggle.on::after{transform:translateX(20px);background:#fff}
+.profile-section{margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+.profile-ava-row{display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem}
+.profile-ava{
+  width:60px;height:60px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--rust),var(--amber));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Playfair Display',serif;font-weight:800;font-size:1.4rem;color:var(--ink);
+}
+.form-input{
+  width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);
+  border-radius:4px;padding:.65rem .9rem;color:var(--text);
+  font-family:'Lora',serif;font-size:.88rem;outline:none;
+  transition:border-color .3s;margin-bottom:.8rem;
+}
+.form-input:focus{border-color:var(--amber)}
+.save-btn{
+  width:100%;font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;
+  background:var(--amber);color:var(--ink);border:none;padding:.8rem;border-radius:3px;cursor:pointer;transition:background .2s;
+}
+.save-btn:hover{background:var(--pale-gold)}
+
+/* Toast */
+.toast-container{position:fixed;bottom:2rem;right:2rem;z-index:5000;display:flex;flex-direction:column;gap:.5rem}
+.toast{
+  background:var(--surface);border:1px solid var(--border);border-radius:4px;
+  padding:.8rem 1.2rem;font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.05em;
+  color:var(--text);box-shadow:0 8px 30px rgba(0,0,0,.4);
+  display:flex;align-items:center;gap:.7rem;max-width:320px;
+  animation:toastIn .3s ease;
+}
+.toast.success{border-color:rgba(78,110,82,.5)}
+.toast.error{border-color:rgba(184,74,26,.5)}
+@keyframes toastIn{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* Tabs */
+.tabs{display:flex;gap:.4rem;margin-bottom:1.5rem;border-bottom:1px solid var(--border);padding-bottom:0}
+.tab{
+  font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+  padding:.6rem 1.1rem;cursor:pointer;color:var(--text-muted);
+  border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;
+}
+.tab.active{color:var(--amber);border-bottom-color:var(--amber)}
+.tab:hover{color:var(--text)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* Stats row */
+.stats-row{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;
+}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:1.2rem;text-align:center;transition:border-color .3s;
+}
+.stat-card:hover{border-color:rgba(212,160,60,.3)}
+.stat-card .val{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:800;color:var(--pale-gold)}
+.stat-card .lbl{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);margin-top:.3rem}
+
+/* Search results dropdown */
+.search-dropdown{
+  position:absolute;top:calc(100% + .5rem);left:0;right:0;z-index:200;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  box-shadow:0 15px 40px rgba(0,0,0,.5);max-height:400px;overflow-y:auto;
+  display:none;
+}
+.search-dropdown.open{display:block}
+.sd-item{
+  display:flex;align-items:center;gap:.9rem;padding:.8rem 1rem;
+  cursor:pointer;transition:background .15s;border-bottom:1px solid var(--border2);
+}
+.sd-item:last-child{border-bottom:none}
+.sd-item:hover{background:rgba(212,160,60,.06)}
+.sd-cover{width:36px;height:52px;border-radius:3px;overflow:hidden;background:#2a1008;flex-shrink:0}
+.sd-cover img{width:100%;height:100%;object-fit:cover}
+.sd-title{font-family:'Playfair Display',serif;font-size:.85rem;font-weight:600;color:var(--parchment)}
+.sd-author{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--text-muted);margin-top:.15rem}
+
+/* Responsive */
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(200%)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@media(max-width:768px){
+  .sidebar{position:fixed;left:-var(--sidebar-w);z-index:200;transition:left .3s}
+  .sidebar.open{left:0}
+  .reader-pages{grid-template-columns:1fr}
+  .reader-page-divider{display:none}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-user" onclick="openModal('settingsModal')">
+    <div class="user-ava" id="sidebarAva">R<div class="online-dot"></div></div>
+    <div class="user-info">
+      <div class="user-name" id="sidebarName">Reader</div>
+      <div class="user-handle" id="sidebarHandle">@reader</div>
+      <div class="user-plan" id="sidebarPlan">Scholar</div>
+    </div>
+  </div>
+
+  <nav class="nav-section">
+    <div class="nav-label">Menu</div>
+    <div class="nav-item active" onclick="navigateTo('home')" id="nav-home">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      Home
+    </div>
+    <div class="nav-item" onclick="navigateTo('library')" id="nav-library">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      My Library
+      <span class="nav-badge" id="libraryBadge">0</span>
+    </div>
+    <div class="nav-item" onclick="navigateTo('reading')" id="nav-reading">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+      My Reading
+      <span class="nav-badge" id="readingBadge" style="display:none">0</span>
+    </div>
+    <div class="nav-item" onclick="navigateTo('finished')" id="nav-finished">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Finished
+    </div>
+    <div class="nav-label" style="margin-top:.5rem">Content</div>
+    <div class="nav-item" onclick="navigateTo('pdf')" id="nav-pdf">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      PDF
+    </div>
+    <div class="nav-item" onclick="navigateTo('audiobooks')" id="nav-audiobooks">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+      Audiobooks
+    </div>
+    <div class="nav-item" onclick="navigateTo('dictionary')" id="nav-dictionary">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+      My Dictionary
+      <span class="nav-badge" id="dictBadge" style="display:none">0</span>
+    </div>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <div class="sidebar-bottom-btn" onclick="openModal('settingsModal')">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+      Settings
+    </div>
+    <div class="sidebar-bottom-btn danger" onclick="handleLogout()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+      Log Out
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-brand">Biblio<span>AI</span></div>
+      <div class="topbar-sub">Where Reading Evolves</div>
+    </div>
+    <div style="position:relative;flex:1;max-width:600px">
+      <div class="search-bar">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="rgba(212,160,60,0.6)"><circle cx="11" cy="11" r="8" stroke-width="2"/><path d="m21 21-4.35-4.35" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="text" id="mainSearch" placeholder="Search books, authors, genres..." oninput="handleSearch(this.value)" onblur="setTimeout(()=>closeSearchDrop(),200)"/>
+        <kbd>⌘K</kbd>
+      </div>
+      <div class="search-dropdown" id="searchDrop"></div>
+    </div>
+    <div class="topbar-actions">
+      <div class="streak-chip">🔥 <span id="streakCount">0</span> day streak</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="mainContent">
+
+    <!-- HOME -->
+    <div class="section active" id="section-home">
+      <div class="home-pad">
+        <!-- Stats -->
+        <div class="stats-row" id="statsRow">
+          <div class="stat-card"><div class="val" id="statBooks">0</div><div class="lbl">Books Read</div></div>
+          <div class="stat-card"><div class="val" id="statPages">0</div><div class="lbl">Pages Read</div></div>
+          <div class="stat-card"><div class="val" id="statWords">0</div><div class="lbl">Words Saved</div></div>
+          <div class="stat-card"><div class="val" id="statStreak">0</div><div class="lbl">Day Streak</div></div>
+        </div>
+
+        <!-- Trending Carousel -->
+        <div class="section-head"><h2>✦ Trending Now</h2></div>
+        <div class="trending-carousel">
+          <div class="trending-slides" id="trendingSlides"></div>
+          <button class="carousel-prev" onclick="carouselPrev()">‹</button>
+          <button class="carousel-next" onclick="carouselNext()">›</button>
+          <div class="carousel-dots" id="carouselDots"></div>
+        </div>
+
+        <!-- Category rows -->
+        <div id="categoryRows"></div>
+      </div>
+    </div>
+
+    <!-- MY LIBRARY -->
+    <div class="section" id="section-library">
+      <div class="library-pad">
+        <div class="section-head"><h2>📚 My Library</h2><a onclick="navigateTo('home')">+ Add Books</a></div>
+        <div class="filter-row">
+          <button class="filter-btn active" onclick="filterLibrary('all',this)">All</button>
+          <button class="filter-btn" onclick="filterLibrary('reading',this)">Reading</button>
+          <button class="filter-btn" onclick="filterLibrary('wishlist',this)">Wishlist</button>
+          <button class="filter-btn" onclick="filterLibrary('finished',this)">Finished</button>
+        </div>
+        <div class="library-grid" id="libraryGrid"></div>
+      </div>
+    </div>
+
+    <!-- MY READING -->
+    <div class="section" id="section-reading">
+      <div class="reading-pad">
+        <div class="section-head"><h2>📖 My Reading</h2></div>
+        <div id="readingList"></div>
+      </div>
+    </div>
+
+    <!-- FINISHED -->
+    <div class="section" id="section-finished">
+      <div class="library-pad">
+        <div class="section-head"><h2>✅ Finished Books</h2></div>
+        <div class="library-grid" id="finishedGrid"></div>
+      </div>
+    </div>
+
+    <!-- PDF -->
+    <div class="section" id="section-pdf">
+      <div class="pdf-pad">
+        <div class="section-head"><h2>📄 PDF Library</h2></div>
+        <div class="pdf-upload-zone" id="pdfDropzone" onclick="document.getElementById('pdfFileInput').click()">
+          <div class="icon">📄</div>
+          <p>Drop your PDF here or click to browse</p>
+          <small>Upload books to read or share with friends · Max 50MB</small>
+          <input type="file" id="pdfFileInput" accept=".pdf" style="display:none" onchange="handlePDFUpload(this)"/>
+        </div>
+        <div class="section-head" style="margin-top:.5rem"><h2>Your PDFs</h2></div>
+        <div class="pdf-grid" id="pdfGrid"></div>
+      </div>
+    </div>
+
+    <!-- AUDIOBOOKS -->
+    <div class="section" id="section-audiobooks">
+      <div class="audio-pad">
+        <div class="section-head"><h2>🎧 Audiobooks</h2></div>
+        <div class="now-playing" id="nowPlaying">
+          <div class="np-header">
+            <div class="np-cover"><img id="npCover" src="" alt=""/></div>
+            <div>
+              <div class="np-title" id="npTitle">Book Title</div>
+              <div class="np-author" id="npAuthor">Author</div>
+              <div class="np-chapter" id="npChapter">Chapter 1</div>
+            </div>
+          </div>
+          <div class="audio-controls">
+            <div style="display:flex;align-items:center;gap:.5rem">
+              <span class="audio-time" id="audioCurrentTime">0:00</span>
+              <div class="audio-progress" id="audioProgressBar" onclick="seekAudio(event)">
+                <div class="audio-fill" id="audioFill"></div>
+              </div>
+              <span class="audio-time" id="audioDuration">0:00</span>
+            </div>
+            <div class="audio-btns">
+              <button class="audio-btn" onclick="skipAudio(-15)" title="Rewind 15s">⏮ 15s</button>
+              <button class="audio-btn play-btn" id="playPauseBtn" onclick="togglePlayPause()">▶</button>
+              <button class="audio-btn" onclick="skipAudio(15)" title="Forward 15s">15s ⏭</button>
+              <span class="audio-speed" onclick="cycleSpeed()" id="speedBtn">1×</span>
+            </div>
+          </div>
+          <audio id="audioPlayer" onended="audioEnded()" ontimeupdate="updateAudioProgress()"></audio>
+        </div>
+        <div class="section-head"><h2>All Audiobooks</h2></div>
+        <div class="audio-list" id="audioList"></div>
+      </div>
+    </div>
+
+    <!-- DICTIONARY -->
+    <div class="section" id="section-dictionary">
+      <div class="dict-pad">
+        <div class="section-head"><h2>📖 My Dictionary</h2><span style="font-family:'DM Mono',monospace;font-size:.65rem;color:var(--text-muted)" id="dictCount">0 saved words</span></div>
+        <div class="dict-search">
+          <input type="text" id="dictInput" placeholder="Look up any word..." onkeydown="if(event.key==='Enter')lookupWord()"/>
+          <button onclick="lookupWord()">Look Up</button>
+        </div>
+        <div class="dict-result-card" id="dictResult">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.5rem">
+            <div>
+              <div class="dict-word" id="drWord"></div>
+              <div class="dict-phonetic" id="drPhonetic"></div>
+            </div>
+            <button class="dict-save-btn" onclick="saveCurrentWord()" id="dictSaveBtn">+ Save Word</button>
+          </div>
+          <div class="dict-pos" id="drPos"></div>
+          <div class="dict-def" id="drDef"></div>
+          <div class="dict-example" id="drExample"></div>
+          <div class="dict-synonyms" id="drSynonyms"></div>
+        </div>
+        <div class="section-head" style="margin-top:.5rem"><h2>Saved Words</h2></div>
+        <div class="saved-words-grid" id="savedWordsGrid"></div>
+      </div>
+    </div>
+
+  </div><!-- end .content -->
+</div><!-- end .main -->
+
+<!-- ─── READER (full page overlay) ──────────────────── -->
+<div id="section-reader">
+  <div class="reader-topbar">
+    <button class="reader-back" onclick="closeReader()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+      Back
+    </button>
+    <div style="flex:1;min-width:0">
+      <div class="reader-book-title" id="readerBookTitle">Book Title</div>
+      <div class="reader-chapter" id="readerChapter">Chapter 1</div>
+    </div>
+    <div class="reader-controls">
+      <div class="font-size-ctrl">
+        <button onclick="changeFontSize(-1)">A-</button>
+        <span id="fontSizeLabel">16px</span>
+        <button onclick="changeFontSize(1)">A+</button>
+      </div>
+      <button class="reader-ctrl-btn" onclick="toggleReaderTheme()">🌙 Night</button>
+      <button class="reader-ctrl-btn" onclick="addBookmark()">🔖 Bookmark</button>
+      <button class="reader-ctrl-btn" id="aiPanelToggle" onclick="toggleAIPanel()">✦ AI</button>
+    </div>
+  </div>
+  <div class="reader-body">
+    <div class="reader-chapter-title" id="readerChapterTitle">Chapter</div>
+    <div class="reader-pages" id="readerPages">
+      <div class="reader-page" id="readerPageLeft"></div>
+      <div class="reader-page-divider"></div>
+      <div class="reader-page" id="readerPageRight"></div>
+    </div>
+    <div class="page-turn-overlay" id="pageTurnOverlay"></div>
+  </div>
+  <div class="reader-footer">
+    <button class="page-nav-btn" onclick="prevPage()">‹</button>
+    <div class="reader-progress-wrap">
+      <div class="reader-progress-track" onclick="seekPage(event)">
+        <div class="reader-progress-fill" id="readerProgress"></div>
+      </div>
+    </div>
+    <div class="page-num" id="pageNum">Page 1 of 1</div>
+    <button class="page-nav-btn" onclick="nextPage()">›</button>
+  </div>
+</div>
+
+<!-- AI Panel (reader) -->
+<div class="reader-ai-panel" id="readerAIPanel">
+  <div class="rap-header">
+    <div class="rap-title" id="rapTitle">✦ AI Assistant</div>
+    <button class="rap-close" onclick="toggleAIPanel()">×</button>
+  </div>
+  <div class="rap-body" id="rapBody">
+    <div style="color:var(--text-dim);font-size:.85rem">Select text in the reader and use the options to get AI explanations, translations, and more.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem">
+      <button onclick="aiAction('summarize')" style="font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.08em;background:rgba(212,160,60,.1);border:1px solid rgba(212,160,60,.3);color:var(--amber);padding:.4rem .8rem;border-radius:3px;cursor:pointer">✦ Summarize Chapter</button>
+      <button onclick="aiAction('explain')" style="font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.08em;background:transparent;border:1px solid var(--border2);color:var(--text-dim);padding:.4rem .8rem;border-radius:3px;cursor:pointer">💬 Explain Selected</button>
+      <button onclick="aiAction('quiz')" style="font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.08em;background:transparent;border:1px solid var(--border2);color:var(--text-dim);padding:.4rem .8rem;border-radius:3px;cursor:pointer">🧠 Quiz Me</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI FAB -->
+<button class="ai-fab" id="aiFab" style="display:none" onclick="toggleAIPanel()">✦</button>
+
+<!-- Word Context Menu -->
+<div class="word-ctx-menu" id="wordCtxMenu" style="display:none">
+  <div class="ctx-header" id="ctxWord">word</div>
+  <div class="ctx-item" onclick="ctxAction('meaning')">
+    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13"/></svg>
+    Meaning & Definition
+  </div>
+  <div class="ctx-item" onclick="ctxAction('translate')">
+    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10"/></svg>
+    Translate Word
+  </div>
+  <div class="ctx-item" onclick="ctxAction('save')">
+    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+    Add to Dictionary
+  </div>
+  <div class="ctx-item" onclick="ctxAction('pronounce')">
+    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M12 6v12M8.464 8.464a5 5 0 000 7.072"/></svg>
+    Pronunciation
+  </div>
+</div>
+
+<!-- PDF Viewer -->
+<div class="pdf-viewer-overlay" id="pdfViewer">
+  <div class="pdf-viewer-bar">
+    <button onclick="closePDFViewer()">← Back to PDFs</button>
+    <span style="font-family:'Playfair Display',serif;font-size:.95rem;color:var(--parchment)" id="pdfViewerTitle">Document</span>
+    <button onclick="sharePDF()" style="margin-left:auto">Share 🔗</button>
+  </div>
+  <iframe class="pdf-iframe" id="pdfIframe"></iframe>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('settingsModal')">×</button>
+    <h2>Settings</h2>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('profile',this)">Profile</div>
+      <div class="tab" onclick="switchTab('preferences',this)">Preferences</div>
+      <div class="tab" onclick="switchTab('account',this)">Account</div>
+    </div>
+    <div class="tab-content active" id="tab-profile">
+      <div class="profile-section">
+        <div class="profile-ava-row">
+          <div class="profile-ava" id="settingsAva">R</div>
+          <div>
+            <div style="font-family:'Playfair Display',serif;font-size:1rem;color:var(--parchment)" id="settingsName">Reader</div>
+            <div style="font-family:'DM Mono',monospace;font-size:.62rem;color:var(--text-muted)" id="settingsEmail">reader@example.com</div>
+          </div>
+        </div>
+        <input class="form-input" id="settingsDisplayName" placeholder="Display Name"/>
+        <input class="form-input" id="settingsBio" placeholder="Short bio (optional)"/>
+        <button class="save-btn" onclick="saveProfile()">Save Profile</button>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-preferences">
+      <div class="settings-row">
+        <div><div class="settings-label">Dark Reader Mode</div><div class="settings-sub">High contrast reading view</div></div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Reading Sounds</div><div class="settings-sub">Ambient sounds while reading</div></div>
+        <div class="toggle" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Daily Reminder</div><div class="settings-sub">Push notification to read</div></div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Auto-save Progress</div><div class="settings-sub">Save page position automatically</div></div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Show Reading Timer</div><div class="settings-sub">Track time spent reading</div></div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-account">
+      <div class="settings-row">
+        <div><div class="settings-label">Current Plan</div><div class="settings-sub" id="settingsPlan">Scholar</div></div>
+        <button style="font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.08em;background:var(--amber);color:var(--ink);border:none;padding:.4rem .9rem;border-radius:3px;cursor:pointer">Upgrade →</button>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Export My Data</div><div class="settings-sub">Download your library and dictionary</div></div>
+        <button onclick="exportData()" style="font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.08em;background:transparent;border:1px solid var(--border2);color:var(--text-dim);padding:.4rem .9rem;border-radius:3px;cursor:pointer">Export</button>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label" style="color:#e88">Delete Account</div><div class="settings-sub">This cannot be undone</div></div>
+        <button style="font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.08em;background:transparent;border:1px solid rgba(184,74,26,.4);color:#e88;padding:.4rem .9rem;border-radius:3px;cursor:pointer">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// BIBLIO AI APP — FULL APPLICATION JS
+// ═══════════════════════════════════════════════════════
+
+const API = 'http://localhost:5000/api';
+let authToken = localStorage.getItem('biblio_token');
+let currentUser = JSON.parse(localStorage.getItem('biblio_user') || 'null');
+let readerFontSize = 16;
+let readerTheme = 'dark';
+let currentReaderBook = null;
+let currentPage = 0;
+let totalPages = 0;
+let aiPanelOpen = false;
+let selectedWord = '';
+let audioPlaying = false;
+let audioSpeed = 1;
+let currentAudio = null;
+let currentDictResult = null;
+
+// ─── DEMO DATA ──────────────────────────────────────────
+
+// ─── OPEN LIBRARY API INTEGRATION ───────────────────────
+const OL_SEARCH  = 'https://openlibrary.org/search.json';
+const OL_COVER   = 'https://covers.openlibrary.org/b/id/';
+const OL_FIELDS  = 'key,title,author_name,cover_i,first_publish_year,number_of_pages_median,ratings_average,subject,first_sentence';
+
+// Global book cache — every fetched book lives here, keyed by id
+const bookCache = new Map();
+
+// Seed with a handful of guaranteed good books (covers always available)
+const SEED_BOOKS = [
+  {id:'OL82563W',title:'The Great Gatsby',author:'F. Scott Fitzgerald',cover:'https://covers.openlibrary.org/b/id/8432674-L.jpg',rating:4.2,genre:'Fiction',pages:180,year:1925,desc:'A story of the fabulously wealthy Jay Gatsby and his love for Daisy Buchanan.'},
+  {id:'OL66534W',title:'1984',author:'George Orwell',cover:'https://covers.openlibrary.org/b/id/8575708-L.jpg',rating:4.7,genre:'Sci-Fi',pages:328,year:1949,desc:'A chilling dystopia where Big Brother watches every move.'},
+  {id:'OL36093W',title:'Pride and Prejudice',author:'Jane Austen',cover:'https://covers.openlibrary.org/b/id/8739161-L.jpg',rating:4.6,genre:'Romance',pages:432,year:1813,desc:'The witty romance of Elizabeth Bennet and Mr. Darcy.'},
+  {id:'OL818506W',title:'Dune',author:'Frank Herbert',cover:'https://covers.openlibrary.org/b/id/8353449-L.jpg',rating:4.8,genre:'Sci-Fi',pages:688,year:1965,desc:'An epic interstellar saga of politics, religion and survival.'},
+  {id:'OL8193411W',title:'The Alchemist',author:'Paulo Coelho',cover:'https://covers.openlibrary.org/b/id/8226196-L.jpg',rating:4.5,genre:'Fiction',pages:208,year:1988,desc:'A philosophical novel about following your dreams across the world.'},
+  {id:'OL2622452W',title:'To Kill a Mockingbird',author:'Harper Lee',cover:'https://covers.openlibrary.org/b/id/8810494-L.jpg',rating:4.9,genre:'Fiction',pages:336,year:1960,desc:'A story of racial injustice and childhood innocence in the American South.'},
+  {id:'OL22686W',title:'Brave New World',author:'Aldous Huxley',cover:'https://covers.openlibrary.org/b/id/8739946-L.jpg',rating:4.3,genre:'Sci-Fi',pages:311,year:1932,desc:'A dystopian society controlled by pleasure and conditioning.'},
+  {id:'OL7918W',title:'The Catcher in the Rye',author:'J.D. Salinger',cover:'https://covers.openlibrary.org/b/id/8231432-L.jpg',rating:4.1,genre:'Fiction',pages:277,year:1951,desc:'Holden Caulfield — a story of alienation and teenage angst.'},
+];
+SEED_BOOKS.forEach(b => bookCache.set(b.id, b));
+
+// Category definitions — each maps to an Open Library subject query
+const CATEGORIES = [
+  {name:'Trending Now',       emoji:'🔥', subject:'popular',                query:'bestseller fiction nonfiction'},
+  {name:'Self Help',          emoji:'💡', subject:'self_help',               query:'self help productivity habits'},
+  {name:'Fiction',            emoji:'📖', subject:'fiction',                 query:'fiction novel story'},
+  {name:'Non-Fiction',        emoji:'🔬', subject:'nonfiction',              query:'history science biography nonfiction'},
+  {name:'Science Fiction',    emoji:'🚀', subject:'science_fiction',         query:'science fiction space future'},
+  {name:'Fantasy & Magic',    emoji:'🧙', subject:'fantasy',                 query:'fantasy magic adventure'},
+  {name:'Mystery & Thriller', emoji:'🔍', subject:'mystery_and_detective_stories', query:'mystery thriller crime detective'},
+  {name:'Romance',            emoji:'💕', subject:'romance',                 query:'romance love relationship'},
+  {name:'Historical Fiction', emoji:'🏛️', subject:'historical_fiction',      query:'historical fiction period drama'},
+  {name:'Young Adult',        emoji:'🌟', subject:'young_adult_fiction',     query:'young adult teen fiction'},
+  {name:'Business & Finance', emoji:'📊', subject:'business_economics',      query:'business finance money investing'},
+  {name:'Biography',          emoji:'👤', subject:'biography',               query:'biography memoir autobiography'},
+  {name:"Children's Books",   emoji:'🧒', subject:'childrens_literature',    query:'children picture book story'},
+  {name:'Horror',             emoji:'👻', subject:'horror',                  query:'horror scary supernatural ghost'},
+  {name:'Poetry & Classics',  emoji:'✒️', subject:'classic_literature',      query:'classic literature poetry shakespeare'},
+];
+
+// Convert Open Library result doc → our book object
+function olDocToBook(doc, genre='Fiction') {
+  const id = (doc.key||'').replace('/works/','') || 'ol_'+Math.random().toString(36).slice(2);
+  const cover = doc.cover_i
+    ? `${OL_COVER}${doc.cover_i}-L.jpg`
+    : `https://covers.openlibrary.org/b/id/${1000000+Math.floor(Math.random()*9000000)}-M.jpg`;
+  const book = {
+    id,
+    title:   doc.title || 'Unknown Title',
+    author:  (doc.author_name||[])[0] || 'Unknown Author',
+    cover,
+    rating:  doc.ratings_average ? parseFloat(doc.ratings_average.toFixed(1)) : (3.5+Math.random()*1.4).toFixed(1)*1,
+    genre,
+    pages:   doc.number_of_pages_median || Math.floor(Math.random()*300+100),
+    year:    doc.first_publish_year || 2000,
+    desc:    doc.first_sentence?.value || doc.first_sentence || `A compelling ${genre.toLowerCase()} book by ${(doc.author_name||[])[0]||'the author'}.`,
+  };
+  bookCache.set(id, book);
+  return book;
+}
+
+// Fetch books from Open Library for a category
+const categoryCache = new Map(); // avoid refetching same subject
+async function fetchCategoryBooks(cat, limit=18) {
+  if (categoryCache.has(cat.subject)) return categoryCache.get(cat.subject);
+  try {
+    const url = `${OL_SEARCH}?subject=${encodeURIComponent(cat.subject)}&limit=${limit}&fields=${OL_FIELDS}&sort=rating`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const books = (data.docs||[])
+      .filter(d => d.cover_i && d.title && d.author_name)
+      .map(d => olDocToBook(d, cat.name))
+      .slice(0, limit);
+    if (books.length < 4) throw new Error('not enough results');
+    categoryCache.set(cat.subject, books);
+    return books;
+  } catch {
+    // Fallback: query search instead
+    try {
+      const url2 = `${OL_SEARCH}?q=${encodeURIComponent(cat.query)}&limit=${limit}&fields=${OL_FIELDS}`;
+      const res2 = await fetch(url2);
+      const data2 = await res2.json();
+      const books2 = (data2.docs||[])
+        .filter(d => d.cover_i && d.title && d.author_name)
+        .map(d => olDocToBook(d, cat.name))
+        .slice(0, limit);
+      categoryCache.set(cat.subject, books2);
+      return books2;
+    } catch {
+      return SEED_BOOKS.slice(0,6);
+    }
+  }
+}
+
+// Fetch trending/featured for carousel
+async function fetchTrendingFeatured() {
+  try {
+    const url = `${OL_SEARCH}?q=bestseller&limit=8&fields=${OL_FIELDS}&sort=rating`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const bgColors = ['#1a2535','#1a2010','#251520','#151525','#1a1a25','#201518'];
+    return (data.docs||[])
+      .filter(d=>d.cover_i && d.title && d.author_name)
+      .slice(0,6)
+      .map((d,i)=>({book: olDocToBook(d,'Fiction'), bgColor: bgColors[i%bgColors.length]}));
+  } catch {
+    return SEED_BOOKS.slice(0,4).map((b,i)=>({book:b, bgColor:['#1a2535','#1a2010','#251520','#151525'][i]}));
+  }
+}
+
+let TRENDING_FEATURED = []; // filled async on init
+
+// Sample book text for reader
+const SAMPLE_TEXT = `The eighteenth century laughed, of course. It always laughed at all reformers. It said Dr. Darwin was very clever, but really a most eccentric man. His 'Temple of Nature,' now, and his 'Botanic Garden,' were vastly fine and charming poems—those sweet lines, you know, about poor Eliza!—but his zoological theories were built of course upon a most absurd and uncertain foundation. In prose, no sensible person could ever take the doctor seriously. A freak of genius—nothing more; a mere desire to seem clever and singular. But what a Nemesis the whirligig of time has brought around with it! By a strange irony of fate, those admired verses are now almost entirely forgotten; poor Eliza has survived only as our awful example of artificial pathos; and the zoological heresies, at which the eighteenth century shrugged its fat shoulders and dimpled the corners of its ample mouth, have grown to be the chief cornerstone of all accepted modern zoological science.
+
+In the first year of the present century, Lamarck followed Erasmus Darwin's lead with an open avowal that in his belief all animals and plants were really descended from one or a few common ancestors. He held that organisms were just as much the result of law, not of miraculous interposition, as suns and worlds and all the natural phenomena around us generally. He saw that what naturalists call a species differs from what naturalists call a variety, merely in the way of being a little more distinctly marked, a little less like its nearest congeners elsewhere. He recognised the perfect gradation of forms by which in many cases one species after another merges into the next on either side of it. He observed the analogy between the modifications induced by man and the modifications induced by nature. In fact, he was a thorough-going and convinced evolutionist, holding every salient opinion which Society still believes to have been due to the works of Charles Darwin.
+
+From the days of Lamarck, to the day when Charles Darwin published his wonderful 'Origin of Species,' this idea that plants and animals might really have grown, instead of having been made all at once, had been brewing everywhere in the minds and brains of scientific men; though the notions which to the outside public were startlingly new when that wonderful book took the world by storm, were old indeed to the thinking few who had long been familiar with the principle of descent with modification, and the speculations of the Lichfield doctor or the Paris philosopher. Long before Darwin wrote his great work, Herbert Spencer had put forth in plain language every idea which the drawing-room biologists attributed to Darwin.
+
+The supporters of the development hypothesis, he said seven years earlier—yes, he called it the 'development hypothesis' in so many words—'can show that modification has effected and is effecting great changes in all organisms, subject to modifying influences.' They can show, he goes on (if I may venture to condense so great a thinker), that any existing plant or animal, placed under new conditions, begins to undergo adaptive changes of form and structure; that in successive generations these continue, till the plant or animal acquires totally new habits.`;
+
+// ─── APP STATE ──────────────────────────────────────────
+let appState = {
+  library: JSON.parse(localStorage.getItem('biblio_library') || '[]'),
+  savedWords: JSON.parse(localStorage.getItem('biblio_words') || '[]'),
+  pdfs: JSON.parse(localStorage.getItem('biblio_pdfs') || '[]'),
+  bookmarks: JSON.parse(localStorage.getItem('biblio_bookmarks') || '{}'),
+  readingProgress: JSON.parse(localStorage.getItem('biblio_progress') || '{}'),
+};
+
+function saveState() {
+  localStorage.setItem('biblio_library', JSON.stringify(appState.library));
+  localStorage.setItem('biblio_words', JSON.stringify(appState.savedWords));
+  localStorage.setItem('biblio_pdfs', JSON.stringify(appState.pdfs));
+  localStorage.setItem('biblio_bookmarks', JSON.stringify(appState.bookmarks));
+  localStorage.setItem('biblio_progress', JSON.stringify(appState.readingProgress));
+}
+
+// ─── INIT ───────────────────────────────────────────────
+function init() {
+  if (!currentUser) {
+    // Use demo user
+    currentUser = {
+      id:'demo',displayName:'Demo Reader',username:'demo.reader',
+      email:'demo@bibliaoai.com',plan:'scholar',
+      streak:{current:7},stats:{booksRead:12,wordsLookedUp:48}
+    };
+  }
+  updateSidebarUser();
+  updateStats();
+  renderHome();
+  renderPDFGrid();
+  renderAudiobooks();
+  updateBadges();
+  updateDictCount();
+}
+
+function updateSidebarUser() {
+  const u = currentUser;
+  document.getElementById('sidebarAva').innerHTML = (u.displayName||u.username||'R')[0].toUpperCase() + '<div class="online-dot"></div>';
+  document.getElementById('sidebarName').textContent = u.displayName || u.username || 'Reader';
+  document.getElementById('sidebarHandle').textContent = '@' + (u.username || 'reader');
+  document.getElementById('sidebarPlan').textContent = (u.plan||'reader').charAt(0).toUpperCase()+(u.plan||'reader').slice(1);
+  document.getElementById('streakCount').textContent = u.streak?.current || 0;
+  document.getElementById('settingsAva').textContent = (u.displayName||'R')[0].toUpperCase();
+  document.getElementById('settingsName').textContent = u.displayName||'Reader';
+  document.getElementById('settingsEmail').textContent = u.email||'';
+  document.getElementById('settingsDisplayName').value = u.displayName||'';
+  document.getElementById('settingsPlan').textContent = u.plan||'reader';
+}
+
+function updateStats() {
+  document.getElementById('statBooks').textContent = currentUser?.stats?.booksRead || appState.library.filter(b=>b.finished).length;
+  document.getElementById('statPages').textContent = Math.floor(Math.random()*500+200);
+  document.getElementById('statWords').textContent = appState.savedWords.length;
+  document.getElementById('statStreak').textContent = currentUser?.streak?.current || 7;
+}
+
+function updateBadges() {
+  const reading = appState.library.filter(b=>!b.finished && b.progress>0);
+  const rdBadge = document.getElementById('readingBadge');
+  if (reading.length > 0) { rdBadge.style.display=''; rdBadge.textContent = reading.length; }
+  else rdBadge.style.display='none';
+  document.getElementById('libraryBadge').textContent = appState.library.length;
+}
+
+function updateDictCount() {
+  const n = appState.savedWords.length;
+  document.getElementById('dictCount').textContent = n + ' saved word' + (n!==1?'s':'');
+  const b = document.getElementById('dictBadge');
+  if (n>0){b.style.display='';b.textContent=n;}else b.style.display='none';
+}
+
+// ─── NAVIGATION ─────────────────────────────────────────
+function navigateTo(sectionId) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const sec = document.getElementById('section-'+sectionId);
+  if (sec) sec.classList.add('active');
+  const nav = document.getElementById('nav-'+sectionId);
+  if (nav) nav.classList.add('active');
+
+  if (sectionId==='library') renderLibrary();
+  if (sectionId==='reading') renderReading();
+  if (sectionId==='finished') renderFinished();
+  if (sectionId==='dictionary') renderDictionary();
+}
+
+// ─── HOME ───────────────────────────────────────────────
+async function renderHome() {
+  await renderTrending();
+  renderCategories();
+}
+
+// TRENDING CAROUSEL — loads from Open Library
+let carouselIndex = 0;
+async function renderTrending() {
+  const slides = document.getElementById('trendingSlides');
+  const dots   = document.getElementById('carouselDots');
+
+  // Skeleton while loading
+  slides.innerHTML = `<div class="trending-slide" style="background:#1a1528;align-items:center;justify-content:center">
+    <div style="display:flex;align-items:center;gap:1rem;font-family:'DM Mono',monospace;font-size:.75rem;color:var(--amber)">
+      <span style="display:inline-block;width:18px;height:18px;border:2px solid rgba(212,160,60,.3);border-top-color:var(--amber);border-radius:50%;animation:spin .8s linear infinite"></span>
+      Loading featured books…
+    </div>
+  </div>`;
+
+  TRENDING_FEATURED = await fetchTrendingFeatured();
+
+  slides.innerHTML = TRENDING_FEATURED.map((item,i) => `
+    <div class="trending-slide" style="background:${item.bgColor}">
+      <div class="trending-bg" style="background-image:url('${item.book.cover}')"></div>
+      <div class="trending-content">
+        <div class="trending-badge">✦ Featured · ${item.book.genre}</div>
+        <div class="trending-title">${item.book.title}</div>
+        <div class="trending-author">by ${item.book.author} · ${item.book.year}</div>
+        <div class="trending-desc">${item.book.desc}</div>
+        <div class="trending-actions">
+          <button class="btn-read"  onclick="openReader('${item.book.id}')">Read Now</button>
+          <button class="btn-save"  onclick="addToLibrary('${item.book.id}')">+ Add to Library</button>
+        </div>
+      </div>
+      <div class="trending-book-img">
+        <img src="${item.book.cover}" alt="${item.book.title}" onerror="this.style.display='none'"/>
+      </div>
+    </div>`).join('');
+
+  dots.innerHTML = TRENDING_FEATURED.map((_,i) =>
+    `<div class="carousel-dot ${i===0?'active':''}" onclick="goToSlide(${i})"></div>`).join('');
+  startCarouselAuto();
+}
+
+let carouselTimer;
+function startCarouselAuto() {
+  clearInterval(carouselTimer);
+  carouselTimer = setInterval(() => carouselNext(), 5000);
+}
+function carouselNext() { carouselIndex=(carouselIndex+1)%Math.max(1,TRENDING_FEATURED.length); updateCarousel(); }
+function carouselPrev() { carouselIndex=(carouselIndex-1+Math.max(1,TRENDING_FEATURED.length))%Math.max(1,TRENDING_FEATURED.length); updateCarousel(); }
+function goToSlide(i)   { carouselIndex=i; updateCarousel(); startCarouselAuto(); }
+function updateCarousel() {
+  document.getElementById('trendingSlides').style.transform=`translateX(-${carouselIndex*100}%)`;
+  document.querySelectorAll('.carousel-dot').forEach((d,i)=>d.classList.toggle('active',i===carouselIndex));
+}
+
+// ─── CATEGORY ROWS — async, one row per category ────────
+function renderCategories() {
+  const container = document.getElementById('categoryRows');
+  // Render skeleton shells immediately, fill each row async
+  container.innerHTML = CATEGORIES.map((cat,ci) => `
+    <div class="category-row" id="catRow${ci}">
+      <div class="section-head">
+        <h2>${cat.emoji} ${cat.name}</h2>
+        <a onclick="openCategoryPage(${ci})">See all →</a>
+      </div>
+      <div class="cat-scroll-wrap">
+        <div class="scroll-arrow scroll-left"  onclick="scrollCat(${ci},-1)">‹</div>
+        <div class="cat-scroll" id="catScroll${ci}" onscroll="updateMagnification(${ci})">
+          ${skeletonBooks(10)}
+        </div>
+        <div class="scroll-arrow scroll-right" onclick="scrollCat(${ci},1)">›</div>
+      </div>
+    </div>`).join('');
+
+  // Load each category in parallel
+  CATEGORIES.forEach((cat, ci) => loadCategoryRow(cat, ci));
+}
+
+function skeletonBooks(n) {
+  return Array.from({length:n}).map(()=>`
+    <div class="book-card" style="pointer-events:none">
+      <div class="book-cover" style="background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,255,255,.02));animation:pulse 1.5s ease-in-out infinite">
+        <div style="position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.03) 50%,transparent 100%);animation:shimmer 1.5s infinite"></div>
+      </div>
+      <div style="height:.7rem;background:rgba(255,255,255,.04);border-radius:3px;margin-top:.6rem;animation:pulse 1.5s ease-in-out infinite"></div>
+      <div style="height:.55rem;background:rgba(255,255,255,.03);border-radius:3px;margin-top:.4rem;width:70%;animation:pulse 1.5s ease-in-out infinite"></div>
+    </div>`).join('');
+}
+
+async function loadCategoryRow(cat, ci) {
+  const books = await fetchCategoryBooks(cat, 20);
+  const scroll = document.getElementById(`catScroll${ci}`);
+  if (!scroll) return;
+
+  scroll.innerHTML = books.map(book => bookCardHTML(book)).join('');
+  setTimeout(() => updateMagnification(ci), 50);
+}
+
+function bookCardHTML(book) {
+  const safeId = CSS.escape ? book.id : book.id.replace(/[^a-zA-Z0-9_-]/g,'_');
+  return `
+    <div class="book-card" onclick="showBookDetail('${book.id}')">
+      <div class="book-cover">
+        <img src="${book.cover}" alt="${book.title}" loading="lazy"
+             onerror="this.src='https://covers.openlibrary.org/b/id/${1000000+Math.floor(Math.random()*5000000)}-M.jpg'"/>
+        <div class="book-cover-gradient"></div>
+      </div>
+      <div class="book-info">
+        <div class="book-title">${book.title}</div>
+        <div class="book-author">${book.author}</div>
+        <div class="book-rating">★ ${book.rating}</div>
+      </div>
+    </div>`;
+}
+
+function scrollCat(ci, dir) {
+  const el = document.getElementById(`catScroll${ci}`);
+  if(el) { el.scrollBy({left: dir*400, behavior:'smooth'}); }
+}
+
+function updateMagnification(ci) {
+  const container = document.getElementById(`catScroll${ci}`);
+  if (!container) return;
+  const cards = container.querySelectorAll('.book-card');
+  const centerX = container.scrollLeft + container.offsetWidth / 2;
+
+  cards.forEach(card => {
+    const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+    const dist = Math.abs(centerX - cardCenter);
+    const maxDist = container.offsetWidth / 2;
+    const ratio = Math.min(dist / maxDist, 1);
+
+    // Remove all mag classes
+    card.classList.remove('mag-center','mag-near','mag-far');
+
+    if (ratio < 0.15) card.classList.add('mag-center');
+    else if (ratio < 0.4) card.classList.add('mag-near');
+    else if (ratio > 0.7) card.classList.add('mag-far');
+  });
+}
+
+// ─── BOOK DETAIL / ADD TO LIBRARY ───────────────────────
+function showBookDetail(bookId) {
+  const book = bookCache.get(bookId) || appState.library.find(b=>b.id===bookId);
+  if (!book) return;
+
+  // Create overlay
+  let overlay = document.getElementById('bookDetailOverlay');
+  if (overlay) overlay.remove();
+  overlay = document.createElement('div');
+  overlay.id = 'bookDetailOverlay';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:1000;background:rgba(9,8,13,.9);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:2rem';
+  overlay.onclick = e => { if(e.target===overlay) overlay.remove(); };
+
+  const inLib = appState.library.find(b=>b.id===book.id);
+  const progress = appState.readingProgress[book.id] || 0;
+
+  overlay.innerHTML = `
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:2.5rem;width:90%;max-width:560px;position:relative;display:flex;gap:2rem">
+      <button onclick="document.getElementById('bookDetailOverlay').remove()" style="position:absolute;top:1rem;right:1.2rem;background:none;border:none;color:var(--text-dim);font-size:1.3rem;cursor:pointer">×</button>
+      <div style="flex-shrink:0">
+        <div style="width:120px;height:175px;border-radius:6px;overflow:hidden;background:#2a1008;box-shadow:0 15px 40px rgba(0,0,0,.5)">
+          <img src="${book.cover}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"/>
+        </div>
+        <div style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);margin-top:.6rem;text-align:center">${book.genre}</div>
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:800;color:var(--parchment);margin-bottom:.3rem">${book.title}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:.68rem;color:var(--text-muted);margin-bottom:.8rem">by ${book.author} · ${book.year} · ${book.pages} pages</div>
+        <div style="font-size:.88rem;line-height:1.7;color:var(--text-dim);margin-bottom:1.2rem">${book.desc}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:.65rem;color:var(--amber);margin-bottom:1.2rem">★ ${book.rating} rating</div>
+        ${inLib && progress > 0 ? `
+          <div style="margin-bottom:1rem">
+            <div style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--text-muted);margin-bottom:.4rem">YOUR PROGRESS</div>
+            <div style="height:4px;background:rgba(212,160,60,.12);border-radius:2px"><div style="height:100%;width:${progress}%;background:linear-gradient(90deg,var(--rust),var(--amber));border-radius:2px"></div></div>
+            <div style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--amber);margin-top:.3rem">${progress}% complete</div>
+          </div>` : ''}
+        <div style="display:flex;gap:.7rem;flex-wrap:wrap">
+          <button onclick="openReader('${book.id}');document.getElementById('bookDetailOverlay').remove()" style="font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;background:var(--amber);color:var(--ink);border:none;padding:.65rem 1.4rem;border-radius:4px;cursor:pointer">📖 Read Now</button>
+          ${!inLib ? `<button onclick="addToLibrary('${book.id}');document.getElementById('bookDetailOverlay').remove()" style="font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;background:transparent;color:var(--text-dim);border:1px solid var(--border2);padding:.65rem 1.2rem;border-radius:4px;cursor:pointer">+ Wishlist</button>` : `<button style="font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;background:rgba(78,110,82,.2);color:#8d8;border:1px solid rgba(78,110,82,.3);padding:.65rem 1.2rem;border-radius:4px;cursor:default">✓ In Library</button>`}
+          <button onclick="playAudiobook('${book.id}');document.getElementById('bookDetailOverlay').remove()" style="font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;background:transparent;color:var(--text-dim);border:1px solid var(--border2);padding:.65rem 1.2rem;border-radius:4px;cursor:pointer">🎧 Listen</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+function addToLibrary(bookId) {
+  const book = bookCache.get(bookId) || SEED_BOOKS.find(b=>b.id==bookId);
+  if (!book) { showToast('Book not found','error'); return; }
+  if (appState.library.find(b=>b.id===bookId)) { showToast(`"${book.title}" is already in your library`,'info'); return; }
+  appState.library.push({...book, addedAt: new Date().toISOString(), progress:0, finished:false, status:'wishlist'});
+  saveState();
+  updateBadges();
+  showToast(`"${book.title}" added to library! 📚`,'success');
+}
+
+// ─── LIBRARY ────────────────────────────────────────────
+let libraryFilter = 'all';
+function renderLibrary() {
+  const grid = document.getElementById('libraryGrid');
+  let books = appState.library;
+  if (libraryFilter === 'reading') books = books.filter(b=>!b.finished && b.progress>0);
+  else if (libraryFilter === 'wishlist') books = books.filter(b=>b.progress===0 && !b.finished);
+  else if (libraryFilter === 'finished') books = books.filter(b=>b.finished);
+
+  if (!books.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1"><div class="empty-state"><div class="icon">📚</div><p>Your library is empty. Browse books from Home and add them to your collection.</p><button onclick="navigateTo('home')">Discover Books</button></div></div>`;
+    return;
+  }
+  grid.innerHTML = books.map(book => `
+    <div class="library-book-card">
+      <div class="lib-cover">
+        <img src="${book.cover}" alt="${book.title}" loading="lazy" onerror="this.style.display='none'"/>
+        ${book.progress>0?`<div class="lib-progress-bar"><div class="lib-progress-fill" style="width:${book.progress}%"></div></div>`:''}
+        ${book.finished?'<div class="lib-badge">✓ Done</div>':book.progress>0?`<div class="lib-badge">${book.progress}%</div>`:'<div class="lib-badge">Wishlist</div>'}
+      </div>
+      <div class="lib-title">${book.title}</div>
+      <div class="lib-author">${book.author}</div>
+      <div class="lib-actions">
+        <button class="lib-btn read" onclick="openReader('${book.id}')">Read</button>
+        <button class="lib-btn remove" onclick="removeFromLibrary('${book.id}')">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function filterLibrary(filter, el) {
+  libraryFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderLibrary();
+}
+
+function removeFromLibrary(bookId) {
+  appState.library = appState.library.filter(b=>b.id!==bookId);
+  saveState(); updateBadges(); renderLibrary();
+  showToast('Removed from library','info');
+}
+
+// ─── READING LIST ────────────────────────────────────────
+function renderReading() {
+  const list = document.getElementById('readingList');
+  const reading = appState.library.filter(b=>!b.finished && b.progress>0);
+  if (!reading.length) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">📖</div><p>No books in progress. Start reading a book and it will appear here.</p><button onclick="navigateTo('home')">Find a Book</button></div>`;
+    return;
+  }
+  list.innerHTML = reading.map(book => `
+    <div class="reading-card" onclick="openReader('${book.id}')">
+      <div class="reading-cover"><img src="${book.cover}" alt="${book.title}" onerror="this.style.display='none'"/></div>
+      <div class="reading-meta">
+        <div>
+          <div class="reading-title">${book.title}</div>
+          <div class="reading-author">by ${book.author}</div>
+        </div>
+        <div>
+          <div class="reading-progress-label"><span>Progress</span><span style="color:var(--amber)">${book.progress}%</span></div>
+          <div class="reading-progress-track"><div class="reading-progress-fill" style="width:${book.progress}%"></div></div>
+        </div>
+        <div class="reading-info-row">
+          <div class="reading-info-item"><strong>${book.pages}</strong>Pages</div>
+          <div class="reading-info-item"><strong>${Math.ceil(book.pages*(1-book.progress/100)/250)}</strong>hrs left</div>
+          <div class="reading-info-item"><strong>${book.genre}</strong>Genre</div>
+        </div>
+        <div class="reading-actions" onclick="event.stopPropagation()">
+          <button class="btn-resume" onclick="openReader('${book.id}')">▶ Resume Reading</button>
+          <button class="btn-bookmark" onclick="addBookmarkForBook('${book.id}')">🔖 Bookmark</button>
+          <button class="btn-bookmark" onclick="markFinished('${book.id}')">✓ Mark Done</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function markFinished(bookId) {
+  const book = appState.library.find(b=>b.id===bookId);
+  if(book){ book.finished=true; book.progress=100; saveState(); renderReading(); updateBadges(); showToast(`"${book.title}" marked as finished! 🎉`,'success'); }
+}
+
+function addBookmarkForBook(bookId) {
+  const page = appState.readingProgress[bookId] || 1;
+  if(!appState.bookmarks[bookId]) appState.bookmarks[bookId]=[];
+  appState.bookmarks[bookId].push({page, date:new Date().toISOString()});
+  saveState();
+  showToast(`Bookmarked page ${page}! 🔖`,'success');
+}
+
+// ─── FINISHED ───────────────────────────────────────────
+function renderFinished() {
+  const grid = document.getElementById('finishedGrid');
+  const finished = appState.library.filter(b=>b.finished);
+  if (!finished.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1"><div class="empty-state"><div class="icon">🏆</div><p>No finished books yet. Keep reading!</p></div></div>`;
+    return;
+  }
+  grid.innerHTML = finished.map(book => `
+    <div class="library-book-card">
+      <div class="lib-cover" style="position:relative">
+        <img src="${book.cover}" alt="${book.title}" loading="lazy" onerror="this.style.display='none'"/>
+        <div class="lib-badge" style="background:rgba(78,110,82,.9);color:#8d8;border-color:rgba(78,110,82,.5)">✓ Finished</div>
+      </div>
+      <div class="lib-title">${book.title}</div>
+      <div class="lib-author">${book.author}</div>
+    </div>`).join('');
+}
+
+// ─── READER ─────────────────────────────────────────────
+const WORDS_PER_PAGE = 380;
+let readerPages = [];
+
+function openReader(bookId) {
+  const book = bookCache.get(bookId) || appState.library.find(b=>b.id==bookId) || SEED_BOOKS.find(b=>b.id==bookId);
+  if (!book) return;
+  currentReaderBook = book;
+
+  // Split text into pages
+  const words = SAMPLE_TEXT.split(/\s+/);
+  readerPages = [];
+  for (let i=0; i<words.length; i+=WORDS_PER_PAGE) {
+    readerPages.push(words.slice(i,i+WORDS_PER_PAGE).join(' '));
+  }
+  totalPages = Math.ceil(readerPages.length/2);
+
+  // Get saved progress
+  const savedPage = appState.readingProgress[bookId] || 0;
+  currentPage = savedPage;
+
+  document.getElementById('readerBookTitle').textContent = book.title;
+  document.getElementById('readerChapter').textContent = 'Chapter 1 · ' + book.author;
+  document.getElementById('readerChapterTitle').textContent = book.title;
+
+  // Show reader
+  const reader = document.getElementById('section-reader');
+  reader.style.display = 'flex';
+  reader.classList.add('active');
+  document.getElementById('aiFab').style.display = 'flex';
+
+  updateReaderPage();
+  updateReaderFontSize();
+}
+
+function closeReader() {
+  if (currentReaderBook) {
+    // Save progress
+    const progress = Math.min(100, Math.round((currentPage/(totalPages-1||1))*100));
+    appState.readingProgress[currentReaderBook.id] = currentPage;
+
+    const libBook = appState.library.find(b=>b.id===currentReaderBook.id);
+    if (libBook) { libBook.progress = progress; libBook.status='reading'; }
+    else {
+      // Auto-add to library
+      appState.library.push({...currentReaderBook, progress, status:'reading', finished:false, addedAt:new Date().toISOString()});
+    }
+    saveState(); updateBadges();
+  }
+
+  document.getElementById('section-reader').style.display='none';
+  document.getElementById('section-reader').classList.remove('active');
+  document.getElementById('aiFab').style.display='none';
+  document.getElementById('readerAIPanel').classList.remove('open');
+  aiPanelOpen=false;
+}
+
+function updateReaderPage() {
+  const leftIdx = currentPage * 2;
+  const rightIdx = leftIdx + 1;
+
+  document.getElementById('readerPageLeft').innerHTML = makeClickableText(readerPages[leftIdx] || '');
+  document.getElementById('readerPageRight').innerHTML = makeClickableText(readerPages[rightIdx] || '');
+
+  document.getElementById('pageNum').textContent = `Page ${currentPage+1} of ${totalPages}`;
+  const pct = totalPages>1 ? (currentPage/(totalPages-1))*100 : 0;
+  document.getElementById('readerProgress').style.width = pct+'%';
+  initWordClicks();
+}
+
+function makeClickableText(text) {
+  const paras = text.split(/\n\n+/);
+  return paras.map(para => {
+    const words = para.trim().split(/\s+/).map(w => {
+      const clean = w.replace(/[^a-zA-Z]/g,'');
+      if (clean.length < 3) return w+' ';
+      return `<span class="w" data-word="${clean}">${w}</span> `;
+    }).join('');
+    return `<p>${words}</p>`;
+  }).join('');
+}
+
+function initWordClicks() {
+  document.querySelectorAll('.reader-page .w').forEach(el => {
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      const word = el.dataset.word;
+      if (!word) return;
+      document.querySelectorAll('.w.selected').forEach(w=>w.classList.remove('selected'));
+      el.classList.add('selected');
+      showWordCtxMenu(e, word);
+    });
+  });
+}
+
+// Page turning with animation
+function nextPage() {
+  if (currentPage >= totalPages-1) return;
+  animatePageTurn('next');
+  setTimeout(() => { currentPage++; updateReaderPage(); }, 250);
+}
+function prevPage() {
+  if (currentPage <= 0) return;
+  animatePageTurn('prev');
+  setTimeout(() => { currentPage--; updateReaderPage(); }, 250);
+}
+
+function animatePageTurn(dir) {
+  const overlay = document.getElementById('pageTurnOverlay');
+  overlay.innerHTML = `<div class="page-turn-anim ${dir==='next'?'':'right'}" style="background:linear-gradient(${dir==='next'?'90deg':'270deg'},rgba(15,14,24,.8),rgba(212,160,60,.03))"></div>`;
+  setTimeout(() => { overlay.innerHTML=''; }, 500);
+}
+
+function seekPage(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  currentPage = Math.round(pct * (totalPages-1));
+  updateReaderPage();
+}
+
+function changeFontSize(delta) {
+  readerFontSize = Math.max(12, Math.min(24, readerFontSize+delta));
+  updateReaderFontSize();
+}
+function updateReaderFontSize() {
+  document.documentElement.style.setProperty('--reader-size', readerFontSize+'px');
+  document.getElementById('fontSizeLabel').textContent = readerFontSize+'px';
+}
+
+function toggleReaderTheme() {
+  readerTheme = readerTheme==='dark'?'light':'dark';
+  const reader = document.getElementById('section-reader');
+  if (readerTheme==='light') {
+    reader.style.background='#f5ead8';
+    document.querySelectorAll('.reader-page').forEach(p=>{p.style.color='#2a1a10';p.style.background='#f5ead8'});
+  } else {
+    reader.style.background='var(--midnight)';
+    document.querySelectorAll('.reader-page').forEach(p=>{p.style.color='';p.style.background=''});
+  }
+}
+
+function addBookmark() {
+  if(currentReaderBook){
+    addBookmarkForBook(currentReaderBook.id);
+  }
+}
+
+function toggleAIPanel() {
+  aiPanelOpen = !aiPanelOpen;
+  document.getElementById('readerAIPanel').classList.toggle('open', aiPanelOpen);
+  document.getElementById('aiFab').style.display = 'flex';
+}
+
+async function aiAction(type) {
+  const text = document.getElementById('readerPageLeft').innerText + ' ' + document.getElementById('readerPageRight').innerText;
+  const rapBody = document.getElementById('rapBody');
+  const rapTitle = document.getElementById('rapTitle');
+
+  if (type==='summarize') {
+    rapTitle.textContent='✦ Chapter Summary';
+    rapBody.innerHTML='<div style="display:flex;align-items:center;gap:.8rem;font-family:\'DM Mono\',monospace;font-size:.7rem;color:var(--amber)"><span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(212,160,60,.3);border-top-color:var(--amber);border-radius:50%;animation:spin .8s linear infinite"></span>Generating summary...</div>';
+    await delay(1500);
+    rapBody.innerHTML=`<div style="font-size:.88rem;line-height:1.8;color:var(--text)">In this passage, the author traces the intellectual lineage of evolutionary thought from Erasmus Darwin and Lamarck through to Charles Darwin's breakthrough. The text emphasizes that Darwin's ideas were not born in isolation — they were the culmination of decades of scientific speculation brewing across Europe. Key insight: revolutionary ideas often feel sudden but are actually the result of long, invisible accumulation.</div>`;
+  } else if (type==='explain') {
+    rapTitle.textContent='💬 Explanation';
+    if (!selectedWord) { rapBody.innerHTML='<div style="color:var(--text-dim);font-size:.85rem">Click a word in the text first, then tap Explain.</div>'; return; }
+    rapBody.innerHTML='<div style="display:flex;align-items:center;gap:.8rem;font-family:\'DM Mono\',monospace;font-size:.7rem;color:var(--amber)"><span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(212,160,60,.3);border-top-color:var(--amber);border-radius:50%;animation:spin .8s linear infinite"></span>Explaining...</div>';
+    await delay(1200);
+    rapBody.innerHTML=`<div><div style="font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:var(--parchment);margin-bottom:.5rem">"${selectedWord}"</div><div style="font-size:.88rem;line-height:1.8;color:var(--text)">In the context of this passage, "<em>${selectedWord}</em>" refers to the process or concept being discussed in the broader argument about evolutionary theory. The author uses this term to bridge the gap between popular scientific understanding and the specialist knowledge held by a few informed naturalists of the era.</div></div>`;
+  } else if (type==='quiz') {
+    rapTitle.textContent='🧠 Quiz';
+    rapBody.innerHTML='<div style="display:flex;align-items:center;gap:.8rem;font-family:\'DM Mono\',monospace;font-size:.7rem;color:var(--amber)"><span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(212,160,60,.3);border-top-color:var(--amber);border-radius:50%;animation:spin .8s linear infinite"></span>Generating questions...</div>';
+    await delay(1500);
+    rapBody.innerHTML=`
+      <div style="font-size:.85rem">
+        <div style="margin-bottom:1rem;padding:.8rem;border:1px solid var(--border);border-radius:4px;cursor:pointer" onclick="checkQuizAns(this,1,1)">
+          <div style="color:var(--parchment);margin-bottom:.6rem;font-weight:500">1. Who did Lamarck follow when making his evolutionary claims?</div>
+          <div style="color:var(--text-dim);padding:.4rem .6rem;border-radius:3px;margin-bottom:.3rem" onclick="checkQuizAns(event,0,1)">A) Charles Darwin</div>
+          <div style="color:var(--text-dim);padding:.4rem .6rem;border-radius:3px;margin-bottom:.3rem" onclick="checkQuizAns(event,1,1)">B) Erasmus Darwin</div>
+          <div style="color:var(--text-dim);padding:.4rem .6rem;border-radius:3px" onclick="checkQuizAns(event,2,1)">C) Herbert Spencer</div>
+        </div>
+      </div>`;
+  }
+}
+
+function checkQuizAns(e, chosen, correct) {
+  e.stopPropagation();
+  const btns = e.target.closest('.quiz-q')?.querySelectorAll('.quiz-opt') || [];
+  btns.forEach((b,i)=>{b.style.color= i===correct?'#8d8':i===chosen?'#e88':'var(--text-dim)'});
+}
+
+// ─── WORD CONTEXT MENU ──────────────────────────────────
+function showWordCtxMenu(e, word) {
+  selectedWord = word;
+  const menu = document.getElementById('wordCtxMenu');
+  document.getElementById('ctxWord').textContent = word;
+  menu.style.display = 'block';
+  const x = Math.min(e.clientX, window.innerWidth-220);
+  const y = Math.min(e.clientY+10, window.innerHeight-200);
+  menu.style.left = x+'px';
+  menu.style.top = y+'px';
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('#wordCtxMenu') && !e.target.closest('.w')) {
+    document.getElementById('wordCtxMenu').style.display='none';
+  }
+});
+
+async function ctxAction(action) {
+  document.getElementById('wordCtxMenu').style.display='none';
+  const word = selectedWord;
+  if (!word) return;
+
+  if (action==='meaning') {
+    toggleAIPanel();
+    document.getElementById('rapTitle').textContent = '📖 ' + word;
+    document.getElementById('rapBody').innerHTML='<div style="display:flex;align-items:center;gap:.8rem;font-family:\'DM Mono\',monospace;font-size:.7rem;color:var(--amber)"><span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(212,160,60,.3);border-top-color:var(--amber);border-radius:50%;animation:spin .8s linear infinite"></span>Looking up...</div>';
+
+    try {
+      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+      const data = await res.json();
+      const entry = data[0];
+      const meaning = entry?.meanings?.[0];
+      const def = meaning?.definitions?.[0];
+      document.getElementById('rapBody').innerHTML=`
+        <div style="font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:800;color:var(--parchment);margin-bottom:.2rem">${entry?.word||word}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:.68rem;color:var(--amber);margin-bottom:.5rem">${entry?.phonetic||''} · ${meaning?.partOfSpeech||''}</div>
+        <div style="font-size:.88rem;line-height:1.75;color:var(--text);margin-bottom:.5rem">${def?.definition||'Definition not found.'}</div>
+        ${def?.example?`<div style="font-size:.82rem;color:var(--text-dim);font-style:italic;border-left:2px solid var(--border);padding-left:.8rem;margin-bottom:.8rem">"${def.example}"</div>`:''}
+        <button onclick="saveWordToDictionary('${word}','${(def?.definition||'').replace(/'/g,"\\'")}','${entry?.phonetic||''}')" style="font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;background:transparent;border:1px solid var(--amber);color:var(--amber);padding:.4rem .9rem;border-radius:3px;cursor:pointer;transition:all .2s">+ Save to Dictionary</button>`;
+    } catch {
+      document.getElementById('rapBody').innerHTML=`<div style="color:var(--text-dim)">Could not look up "<em>${word}</em>". Check your connection.</div>`;
+    }
+  }
+
+  else if (action==='translate') {
+    toggleAIPanel();
+    document.getElementById('rapTitle').textContent = '🌍 Translation: ' + word;
+    document.getElementById('rapBody').innerHTML=`
+      <div style="margin-bottom:1rem">
+        <div style="font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;color:var(--parchment);margin-bottom:.5rem">"${word}"</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.8rem">
+          ${[['🇪🇸 Spanish','especie'],['🇫🇷 French','espèce'],['🇩🇪 German','Spezies'],['🇮🇳 Hindi','प्रजाति'],['🇯🇵 Japanese','種'],['🇨🇳 Chinese','物种']].map(([lang,trans])=>
+            `<div style="background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:4px;padding:.6rem .8rem">
+              <div style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--text-muted);margin-bottom:.2rem">${lang}</div>
+              <div style="font-family:'Playfair Display',serif;font-size:1rem;color:var(--parchment)">${trans}</div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  else if (action==='save') {
+    try {
+      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+      const data = await res.json();
+      const def = data[0]?.meanings?.[0]?.definitions?.[0]?.definition || '';
+      const phonetic = data[0]?.phonetic || '';
+      saveWordToDictionary(word, def, phonetic);
+    } catch { saveWordToDictionary(word,'',''); }
+  }
+
+  else if (action==='pronounce') {
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.lang = 'en-US';
+    window.speechSynthesis.speak(utterance);
+    showToast(`🔊 Speaking: "${word}"`, 'info');
+  }
+}
+
+function saveWordToDictionary(word, definition, phonetic, example='') {
+  if(appState.savedWords.find(w=>w.word.toLowerCase()===word.toLowerCase())){
+    showToast(`"${word}" already in dictionary`,'info'); return;
+  }
+  appState.savedWords.push({word,definition,phonetic,example,savedAt:new Date().toISOString()});
+  saveState(); updateDictCount(); updateStats();
+  showToast(`"${word}" saved to dictionary! 📖`,'success');
+}
+
+// ─── SEARCH ─────────────────────────────────────────────
+let searchTimer;
+async function handleSearch(q) {
+  clearTimeout(searchTimer);
+  const drop = document.getElementById('searchDrop');
+  if (!q.trim()) { drop.classList.remove('open'); return; }
+
+  // Show loading state instantly
+  drop.innerHTML = `<div style="padding:1rem 1.2rem;display:flex;align-items:center;gap:.8rem;font-family:'DM Mono',monospace;font-size:.68rem;color:var(--amber)"><span style="display:inline-block;width:12px;height:12px;border:2px solid rgba(212,160,60,.3);border-top-color:var(--amber);border-radius:50%;animation:spin .8s linear infinite"></span>Searching millions of books…</div>`;
+  drop.classList.add('open');
+
+  searchTimer = setTimeout(async () => {
+    try {
+      const url = `${OL_SEARCH}?q=${encodeURIComponent(q)}&limit=8&fields=${OL_FIELDS}`;
+      const res  = await fetch(url);
+      const data = await res.json();
+      const results = (data.docs||[])
+        .filter(d => d.title && d.author_name)
+        .map(d => olDocToBook(d, 'Search'))
+        .slice(0, 7);
+
+      if (!results.length) {
+        drop.innerHTML=`<div style="padding:1rem;font-size:.85rem;color:var(--text-dim)">No results for "<em>${q}</em>"</div>`;
+        return;
+      }
+      drop.innerHTML = results.map(b=>`
+        <div class="sd-item" onclick="showBookDetail('${b.id}');closeSearchDrop()">
+          <div class="sd-cover">
+            <img src="${b.cover}" onerror="this.style.display='none'" loading="lazy"/>
+          </div>
+          <div>
+            <div class="sd-title">${b.title}</div>
+            <div class="sd-author">${b.author} · ${b.genre} · ${b.year}</div>
+          </div>
+          <button onclick="event.stopPropagation();addToLibrary('${b.id}')" style="margin-left:auto;background:none;border:1px solid var(--border);color:var(--amber);font-family:'DM Mono',monospace;font-size:.58rem;padding:.3rem .6rem;border-radius:3px;cursor:pointer;white-space:nowrap;flex-shrink:0">+ Save</button>
+        </div>`).join('');
+    } catch {
+      drop.innerHTML=`<div style="padding:1rem;font-size:.85rem;color:var(--text-dim)">Search unavailable. Check your connection.</div>`;
+    }
+  }, 400);
+}
+function closeSearchDrop() { document.getElementById('searchDrop').classList.remove('open'); document.getElementById('mainSearch').value=''; }
+
+// ─── PDF ─────────────────────────────────────────────────
+function handlePDFUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const pdf = { id: Date.now(), name: file.name, size: (file.size/1024/1024).toFixed(1)+'MB', date: new Date().toLocaleString(), url, shared:false };
+  appState.pdfs.push(pdf);
+  saveState(); renderPDFGrid();
+  showToast(`"${file.name}" uploaded! 📄`,'success');
+}
+
+// Drag and drop
+const dropzone = document.getElementById('pdfDropzone');
+dropzone.addEventListener('dragover', e=>{ e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', ()=>dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', e=>{ e.preventDefault(); dropzone.classList.remove('dragover'); const f=e.dataTransfer.files[0]; if(f&&f.type==='application/pdf'){const inp=document.getElementById('pdfFileInput');const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;handlePDFUpload(inp);} });
+
+function renderPDFGrid() {
+  const grid = document.getElementById('pdfGrid');
+  if (!appState.pdfs.length) { grid.innerHTML='<div style="color:var(--text-dim);font-size:.88rem">No PDFs yet. Upload one above!</div>'; return; }
+  grid.innerHTML = appState.pdfs.map(pdf=>`
+    <div class="pdf-card">
+      <div class="pdf-icon">📄</div>
+      <div class="pdf-name">${pdf.name}</div>
+      <div class="pdf-meta">${pdf.size} · ${pdf.date}</div>
+      ${pdf.shared?'<div style="font-family:\'DM Mono\',monospace;font-size:.6rem;color:var(--amber);margin-top:.4rem">🔗 Shared</div>':''}
+      <div class="pdf-actions">
+        <div class="pdf-btn primary" onclick="viewPDF('${pdf.id}')">Read</div>
+        <div class="pdf-btn" onclick="toggleSharePDF('${pdf.id}')">${pdf.shared?'Unshare':'Share'}</div>
+        <div class="pdf-btn" onclick="deletePDF('${pdf.id}')">✕</div>
+      </div>
+    </div>`).join('');
+}
+
+function viewPDF(pdfId) {
+  const pdf = appState.pdfs.find(p=>p.id==pdfId);
+  if (!pdf) return;
+  document.getElementById('pdfViewerTitle').textContent = pdf.name;
+  document.getElementById('pdfIframe').src = pdf.url;
+  document.getElementById('pdfViewer').classList.add('open');
+}
+function closePDFViewer() { document.getElementById('pdfViewer').classList.remove('open'); }
+function sharePDF() { showToast('Share link copied to clipboard! 🔗','success'); }
+function toggleSharePDF(id) {
+  const pdf = appState.pdfs.find(p=>p.id==id);
+  if (pdf) { pdf.shared=!pdf.shared; saveState(); renderPDFGrid(); showToast(pdf.shared?'PDF shared with your followers!':'PDF unshared','info'); }
+}
+function deletePDF(id) { appState.pdfs=appState.pdfs.filter(p=>p.id!=id); saveState(); renderPDFGrid(); showToast('PDF removed','info'); }
+
+// ─── AUDIOBOOKS ──────────────────────────────────────────
+const AUDIOBOOKS = [
+  {id:'a1',title:'Atomic Habits',author:'James Clear',cover:'https://covers.openlibrary.org/b/id/10795083-L.jpg',genre:'Self Help',duration:'5h 35m',chapters:15},
+  {id:'a2',title:'The Alchemist',author:'Paulo Coelho',cover:'https://covers.openlibrary.org/b/id/8226196-L.jpg',genre:'Fiction',duration:'4h 12m',chapters:2},
+  {id:'a3',title:'Sapiens',author:'Yuval Noah Harari',cover:'https://covers.openlibrary.org/b/id/9276380-L.jpg',genre:'Non-Fiction',duration:'15h 18m',chapters:18},
+  {id:'a4',title:'The Great Gatsby',author:'F. Scott Fitzgerald',cover:'https://covers.openlibrary.org/b/id/8432674-L.jpg',genre:'Fiction',duration:'4h 49m',chapters:9},
+  {id:'a5',title:'1984',author:'George Orwell',cover:'https://covers.openlibrary.org/b/id/8575708-L.jpg',genre:'Sci-Fi',duration:'11h 21m',chapters:29},
+  {id:'a6',title:'Dune',author:'Frank Herbert',cover:'https://covers.openlibrary.org/b/id/8353449-L.jpg',genre:'Sci-Fi',duration:'21h 2m',chapters:50},
+  {id:'a7',title:'Pride and Prejudice',author:'Jane Austen',cover:'https://covers.openlibrary.org/b/id/8739161-L.jpg',genre:'Romance',duration:'12h 37m',chapters:61},
+  {id:'a8',title:'Deep Work',author:'Cal Newport',cover:'https://covers.openlibrary.org/b/id/9276380-L.jpg',genre:'Self Help',duration:'7h 44m',chapters:6},
+];
+
+let currentAudioBook = null;
+let audioPct = 0;
+let audioSpeedOptions = [1,1.25,1.5,1.75,2];
+let audioSpeedIdx = 0;
+
+function renderAudiobooks() {
+  const list = document.getElementById('audioList');
+  list.innerHTML = AUDIOBOOKS.map(a=>`
+    <div class="audio-card" onclick="playAudiobook('${a.id}')">
+      <div class="audio-card-cover">
+        <div class="audio-tag">🎧 Audio</div>
+        <img src="${a.cover}" alt="${a.title}" loading="lazy" onerror="this.style.display='none'"/>
+      </div>
+      <div class="book-title" style="font-family:'Playfair Display',serif;font-size:.82rem;font-weight:600;color:var(--parchment)">${a.title}</div>
+      <div class="book-author" style="font-family:'DM Mono',monospace;font-size:.58rem;color:var(--text-muted)">${a.author}</div>
+      <div style="font-family:'DM Mono',monospace;font-size:.58rem;color:var(--amber);margin-top:.2rem">⏱ ${a.duration}</div>
+    </div>`).join('');
+}
+
+function playAudiobook(id) {
+  const book = AUDIOBOOKS.find(a=>a.id===id) || AUDIOBOOKS[0];
+  currentAudioBook = book;
+  document.getElementById('npCover').src = book.cover;
+  document.getElementById('npTitle').textContent = book.title;
+  document.getElementById('npAuthor').textContent = book.author;
+  document.getElementById('npChapter').textContent = `${book.chapters} chapters · ${book.duration}`;
+  document.getElementById('nowPlaying').classList.add('visible');
+  navigateTo('audiobooks');
+  audioPct = 0;
+  simulateAudioPlay();
+  showToast(`🎧 Now playing: ${book.title}`,'success');
+}
+
+let audioTimer;
+function simulateAudioPlay() {
+  audioPlaying = true;
+  document.getElementById('playPauseBtn').textContent = '⏸';
+  clearInterval(audioTimer);
+  audioTimer = setInterval(() => {
+    if (!audioPlaying) return;
+    audioPct = Math.min(100, audioPct + 0.05);
+    document.getElementById('audioFill').style.width = audioPct+'%';
+    const mins = Math.floor(audioPct*3.35);
+    const secs = Math.floor((audioPct*3.35 - mins)*60);
+    document.getElementById('audioCurrentTime').textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+    document.getElementById('audioDuration').textContent = '5:35';
+    if (audioPct>=100) clearInterval(audioTimer);
+  }, 300);
+}
+
+function togglePlayPause() {
+  audioPlaying = !audioPlaying;
+  document.getElementById('playPauseBtn').textContent = audioPlaying ? '⏸' : '▶';
+  if (audioPlaying) simulateAudioPlay();
+  else clearInterval(audioTimer);
+}
+
+function skipAudio(secs) { audioPct = Math.max(0,Math.min(100, audioPct+(secs/335*100))); document.getElementById('audioFill').style.width=audioPct+'%'; }
+function seekAudio(e) { const rect=e.currentTarget.getBoundingClientRect(); audioPct=(e.clientX-rect.left)/rect.width*100; document.getElementById('audioFill').style.width=audioPct+'%'; }
+function updateAudioProgress() {}
+function audioEnded() { audioPlaying=false; document.getElementById('playPauseBtn').textContent='▶'; }
+function cycleSpeed() { audioSpeedIdx=(audioSpeedIdx+1)%audioSpeedOptions.length; audioSpeed=audioSpeedOptions[audioSpeedIdx]; document.getElementById('speedBtn').textContent=audioSpeed+'×'; }
+
+// ─── DICTIONARY ──────────────────────────────────────────
+function renderDictionary() {
+  renderSavedWords();
+}
+
+async function lookupWord() {
+  const word = document.getElementById('dictInput').value.trim();
+  if (!word) return;
+
+  const card = document.getElementById('dictResult');
+  card.classList.add('visible');
+  document.getElementById('drWord').textContent = 'Looking up...';
+  document.getElementById('drPhonetic').textContent = '';
+  document.getElementById('drPos').textContent = '';
+  document.getElementById('drDef').textContent = '';
+  document.getElementById('drExample').textContent = '';
+  document.getElementById('drSynonyms').textContent = '';
+
+  try {
+    const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+    if (!res.ok) throw new Error('Not found');
+    const data = await res.json();
+    const entry = data[0];
+    const meaning = entry?.meanings?.[0];
+    const def = meaning?.definitions?.[0];
+
+    currentDictResult = { word: entry?.word||word, definition: def?.definition||'', phonetic: entry?.phonetic||'', example: def?.example||'' };
+
+    document.getElementById('drWord').textContent = entry?.word || word;
+    document.getElementById('drPhonetic').textContent = entry?.phonetic || '';
+    document.getElementById('drPos').textContent = meaning?.partOfSpeech || '';
+    document.getElementById('drDef').textContent = def?.definition || 'No definition found.';
+    document.getElementById('drExample').textContent = def?.example ? `"${def.example}"` : '';
+    const syns = [...(def?.synonyms||[]),...(meaning?.synonyms||[])].slice(0,5);
+    document.getElementById('drSynonyms').textContent = syns.length ? 'Synonyms: '+syns.join(', ') : '';
+
+    // Pronounce automatically
+    if(entry?.phonetics?.find(p=>p.audio)) {
+      const audioSrc = entry.phonetics.find(p=>p.audio)?.audio;
+      if(audioSrc) new Audio(audioSrc.startsWith('http')?audioSrc:'https:'+audioSrc).play().catch(()=>{});
+    }
+  } catch {
+    document.getElementById('drWord').textContent = word;
+    document.getElementById('drDef').textContent = 'Word not found in dictionary. Try another word.';
+  }
+}
+
+function saveCurrentWord() {
+  if (!currentDictResult) return;
+  saveWordToDictionary(currentDictResult.word, currentDictResult.definition, currentDictResult.phonetic, currentDictResult.example);
+  renderSavedWords();
+}
+
+function renderSavedWords() {
+  const grid = document.getElementById('savedWordsGrid');
+  updateDictCount();
+  if (!appState.savedWords.length) {
+    grid.innerHTML='<div style="color:var(--text-dim);font-size:.88rem;padding:1rem 0">No saved words yet. Look up words while reading to save them here.</div>';
+    return;
+  }
+  grid.innerHTML = [...appState.savedWords].reverse().map((w,i)=>`
+    <div class="saved-word-card">
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:700;color:var(--parchment)">${w.word}
+          ${w.phonetic?`<span style="font-family:'DM Mono',monospace;font-size:.62rem;color:var(--amber);margin-left:.5rem">${w.phonetic}</span>`:''}
+        </div>
+        <div class="sw-def">${w.definition||'No definition saved.'}</div>
+        ${w.example?`<div style="font-size:.78rem;color:var(--text-muted);font-style:italic;margin-top:.3rem">"${w.example}"</div>`:''}
+        <div class="sw-source">Saved ${new Date(w.savedAt).toLocaleDateString()}</div>
+      </div>
+      <button class="sw-del" onclick="deleteWord(${appState.savedWords.length-1-i})">✕</button>
+    </div>`).join('');
+}
+
+function deleteWord(idx) {
+  const actualIdx = appState.savedWords.length-1-idx;
+  appState.savedWords.splice(actualIdx,1);
+  saveState(); renderSavedWords(); updateDictCount(); updateStats();
+  showToast('Word removed from dictionary','info');
+}
+
+// ─── SETTINGS ───────────────────────────────────────────
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+function saveProfile() {
+  const name = document.getElementById('settingsDisplayName').value.trim();
+  if (name && currentUser) {
+    currentUser.displayName = name;
+    localStorage.setItem('biblio_user', JSON.stringify(currentUser));
+    updateSidebarUser();
+    showToast('Profile updated! ✓','success');
+    closeModal('settingsModal');
+  }
+}
+
+function exportData() {
+  const data = { library: appState.library, savedWords: appState.savedWords, exportDate: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='biblio-ai-export.json'; a.click();
+  showToast('Data exported! 📦','success');
+}
+
+// ─── LOGOUT ─────────────────────────────────────────────
+function handleLogout() {
+  if (!confirm('Sign out of Biblio AI?')) return;
+  localStorage.removeItem('biblio_token');
+  localStorage.removeItem('biblio_user');
+  window.location.href = 'index.html';
+}
+
+// ─── MODALS ─────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-overlay')) closeModal(e.target.id);
+});
+
+// ─── TOAST ──────────────────────────────────────────────
+function showToast(msg, type='info', dur=3500) {
+  const icons={success:'✓',error:'✕',info:'✦'};
+  const colors={success:'rgba(78,110,82,.5)',error:'rgba(184,74,26,.5)',info:'rgba(212,160,60,.4)'};
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className=`toast ${type}`;
+  t.innerHTML=`<span style="color:${type==='success'?'#8d8':type==='error'?'#e88':'var(--amber)'}">${icons[type]}</span> ${msg}`;
+  c.appendChild(t);
+  setTimeout(()=>{ t.style.animation='toastIn .3s ease reverse both'; setTimeout(()=>t.remove(),300); },dur);
+}
+
+function openCategoryPage(ci) {
+  const cat = CATEGORIES[ci];
+  if (!cat) return;
+  // Inject a temporary "browse all" overlay
+  let ov = document.getElementById('catBrowseOverlay');
+  if (ov) ov.remove();
+  ov = document.createElement('div');
+  ov.id = 'catBrowseOverlay';
+  ov.style.cssText='position:fixed;inset:0;z-index:900;background:var(--midnight);overflow-y:auto;padding:2rem';
+  ov.innerHTML=`
+    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.8rem">
+      <button onclick="document.getElementById('catBrowseOverlay').remove()" style="background:none;border:1px solid var(--border);color:var(--text-dim);padding:.5rem 1rem;border-radius:4px;cursor:pointer;font-family:'DM Mono',monospace;font-size:.68rem">← Back</button>
+      <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:800;color:var(--parchment)">${cat.emoji} ${cat.name}</h2>
+      <span style="font-family:'DM Mono',monospace;font-size:.62rem;color:var(--text-muted);margin-left:.5rem">Powered by Open Library</span>
+    </div>
+    <div id="catBrowseGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:1.5rem">
+      ${skeletonBooks(20)}
+    </div>`;
+  document.body.appendChild(ov);
+
+  fetchCategoryBooks(cat, 40).then(books => {
+    const grid = document.getElementById('catBrowseGrid');
+    if (grid) grid.innerHTML = books.map(b=>`
+      <div style="cursor:pointer" onclick="showBookDetail('${b.id}')">
+        <div style="aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#2a1008;box-shadow:0 8px 25px rgba(0,0,0,.4);margin-bottom:.7rem">
+          <img src="${b.cover}" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.style.display='none'"/>
+        </div>
+        <div style="font-family:'Playfair Display',serif;font-size:.82rem;font-weight:600;color:var(--parchment);line-height:1.3">${b.title}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--text-muted);margin-top:.2rem">${b.author}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--amber);margin-top:.2rem">★ ${b.rating}</div>
+      </div>`).join('');
+  });
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if ((e.metaKey||e.ctrlKey) && e.key==='k') { e.preventDefault(); document.getElementById('mainSearch').focus(); }
+  if (e.key==='Escape') {
+    document.getElementById('wordCtxMenu').style.display='none';
+    closeSearchDrop();
+    if(document.getElementById('section-reader').style.display!=='none') closeReader();
+  }
+  if (document.getElementById('section-reader').style.display!=='none') {
+    if(e.key==='ArrowRight'||e.key===' ') nextPage();
+    if(e.key==='ArrowLeft') prevPage();
+  }
+});
+
+// ─── START ──────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
